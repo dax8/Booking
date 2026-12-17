@@ -8,10 +8,10 @@ import { logout } from "@/app/(auth)/actions";
 import type { Profile } from "@/lib/types";
 import { initials } from "@/lib/format";
 
-const TABS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/patient", label: "Patient" },
-  { href: "/appointment", label: "Appointment" },
+const TABS: { href: string; label: string; roles: Profile["role"][] }[] = [
+  { href: "/dashboard", label: "Dashboard", roles: ["patient", "doctor"] },
+  { href: "/patient", label: "Patient", roles: ["patient"] },
+  { href: "/appointment", label: "Appointment", roles: ["patient", "doctor"] },
 ];
 
 export function Header({ profile }: { profile: Profile }) {
@@ -34,7 +34,7 @@ export function Header({ profile }: { profile: Profile }) {
       <Link href="/dashboard"><Logo /></Link>
 
       <nav className="order-3 flex w-full justify-center gap-1.5 md:order-none md:w-auto">
-        {TABS.map((tab) => {
+        {TABS.filter((tab) => tab.roles.includes(profile.role)).map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
             <Link
@@ -77,9 +77,11 @@ export function Header({ profile }: { profile: Profile }) {
               <p className="text-sm font-medium text-slate-900">{profile.first_name} {profile.last_name}</p>
               <p className="truncate text-xs text-slate-500">{profile.email}</p>
             </div>
-            <Link href="/patient" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-              Moj profil
-            </Link>
+            {profile.role === "patient" && (
+              <Link href="/patient" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                Moj profil
+              </Link>
+            )}
             <form action={logout}>
               <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                 Odjavi se

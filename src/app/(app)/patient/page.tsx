@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { APPOINTMENT_SELECT, type Appointment, type Profile } from "@/lib/types";
 import { ageFrom, formatDate, parseYMD } from "@/lib/date";
@@ -6,13 +6,11 @@ import { fullName, initials } from "@/lib/format";
 import { ProfileForm } from "./profile-form";
 import { HistoryTable } from "./history-table";
 
-type Props = { searchParams: Promise<{ id?: string; q?: string }> };
-
-export default async function PatientPage({ searchParams }: Props) {
+// Patient tab is only for patients; doctors work from the Appointment tab.
+export default async function PatientPage() {
   const profile = (await getCurrentProfile())!;
-  return profile.role === "doctor"
-    ? <DoctorView profile={profile} searchParams={await searchParams} />
-    : <PatientView profile={profile} />;
+  if (profile.role === "doctor") redirect("/appointment");
+  return <PatientView profile={profile} />;
 }
 
 /* ---------------- Patient: own profile + history ---------------- */
@@ -40,83 +38,6 @@ async function PatientView({ profile }: { profile: Profile }) {
         <h2 className="mb-2 font-semibold text-slate-900">Istorija zakazivanja</h2>
         <HistoryTable appointments={history} show="doctor" />
       </section>
-    </div>
-  );
-}
-
-/* ---------------- Doctor: list of patients + details ---------------- */
-
-async function DoctorView({ profile, searchParams }: { profile: Profile; searchParams: { id?: string; q?: string } }) {
-  const supabase = await createClient();
-  const q = searchParams.q?.trim() ?? "";
-
-  let query = supabase.from("profiles").select("*").eq("role", "patient").order("last_name");
-  if (q) {
-    const safe = q.replace(/[%,()]/g, "");
-    query = query.or(`first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,email.ilike.%${safe}%`);
-  }
-  const { data: patientsData } = await query;
-  const patients = (patientsData ?? []) as unknown as Profile[];
-
-  const selected = searchParams.id ? patients.find((p) => p.id === searchParams.id) ?? null : null;
-
-  let history: Appointment[] = [];
-  if (selected) {
-    const { data } = await supabase
-      .from("appointments")
-      .select(APPOINTMENT_SELECT)
-      .eq("patient_id", selected.id)
-      .eq("doctor_id", profile.id)
-      .order("starts_at", { ascending: false });
-    history = (data ?? []) as unknown as Appointment[];
-  }
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-semibold text-brand-600">Pacijenti</h1>
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-        <aside className="card flex max-h-[75vh] flex-col p-4">
-          <form className="mb-3">
-            <input name="q" defaultValue={q} placeholder="Pretraži po imenu ili emailu…" className="input" />
-          </form>
-          <ul className="-mx-1 flex-1 space-y-1 overflow-y-auto px-1">
-            {patients.length === 0 && <li className="p-4 text-center text-sm text-slate-500">Nema pacijenata.</li>}
-            {patients.map((p) => {
-              const active = p.id === selected?.id;
-              return (
-                <li key={p.id}>
-                  <Link
-                    href={`/patient?id=${p.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-                    className={`flex items-center gap-3 rounded-2xl p-3 transition ${active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-slate-50"}`}
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{initials(p)}</span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-900">{fullName(p)}</span>
-                      <span className="block truncate text-xs text-slate-500">{p.email}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
-
-        {selected ? (
-          <div className="space-y-6">
-            <PatientCard patient={selected} total={history.length} />
-            <section className="card p-6">
-              <h2 className="mb-2 font-semibold text-slate-900">Istorija zakazivanja kod vas</h2>
-              <HistoryTable appointments={history} show="patient" />
-            </section>
-          </div>
-        ) : (
-          <section className="card p-6">
-            <h2 className="mb-1 font-semibold text-slate-900">Moj profil</h2>
-            <p className="mb-5 text-sm text-slate-500">Izaberi pacijenta sa leve strane da vidiš njegove podatke i istoriju.</p>
-            <ProfileForm profile={profile} />
-          </section>
-        )}
-      </div>
     </div>
   );
 }

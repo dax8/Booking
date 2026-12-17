@@ -7,10 +7,10 @@ Dve uloge korisnika:
 | | Pacijent | Doktor |
 |---|---|---|
 | **Dashboard** | info o usluzi + sledeći termini | info o usluzi + sledeći termini |
-| **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | lista svih pacijenata, pretraga, detalji + istorija termina kod tog doktora |
+| **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | — (tab se ne prikazuje doktoru) |
 | **Appointment** | nedeljni kalendar, izbor doktora, zauzeti termini doktora, zakazivanje/otkazivanje | nedeljni kalendar svojih termina, zakazivanje za pacijenta, izmena, „završen", brisanje |
 
-Header: tabovi, ime i uloga korisnika, meni sa „Moj profil" i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
+Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „Moj profil" (samo pacijent) i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
 
 ## Pokretanje lokalno
 
