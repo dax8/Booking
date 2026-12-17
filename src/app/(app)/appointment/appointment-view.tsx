@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  addDays, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
+  addDays, formatDate, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
 } from "@/lib/date";
-import { doctorName, eventColor, fullName, initials } from "@/lib/format";
-import type { Appointment, BusySlot, Profile } from "@/lib/types";
+import { STATUS_BADGE, doctorName, eventColor, fullName, initials } from "@/lib/format";
+import type { Appointment, AppointmentStatus, BusySlot, Profile } from "@/lib/types";
 import { AppointmentModal, type ModalState } from "./appointment-modal";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -14,8 +14,13 @@ const START_HOUR = 7;
 const END_HOUR = 21;
 const HOUR_H = 64; // px per hour
 
+export type DayMarker = { starts_at: string; status: AppointmentStatus };
+type DayInfo = { count: number; pending: number };
+
 type Props = {
   me: Profile;
+  markers: DayMarker[];
+  upcoming: Appointment[];
   weekYMD: string;
   appointments: Appointment[];
   doctors: Profile[];
@@ -24,7 +29,7 @@ type Props = {
   selectedDoctorId: string | null;
 };
 
-export function AppointmentView({ me, weekYMD, appointments, doctors, patients, busy, selectedDoctorId }: Props) {
+export function AppointmentView({ me, weekYMD, appointments, doctors, patients, busy, selectedDoctorId, markers, upcoming }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -50,7 +55,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
   function navigate(next: Record<string, string | null>) {
     const sp = new URLSearchParams(params.toString());
     Object.entries(next).forEach(([k, v]) => (v === null ? sp.delete(k) : sp.set(k, v)));
-    router.push(`${pathname}?${sp.toString()}`);
+    router.push(`${pathname}?${sp.toString()}`, { scroll: false });
   }
   const goToWeek = (d: Date) => navigate({ week: toYMD(startOfWeek(d)) });
 
@@ -59,6 +64,27 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
     start.setHours(0, minutes, 0, 0);
     const end = new Date(start.getTime() + 60 * 60_000);
     setModal({ mode: "create", start, end });
+  }
+
+  // Appointments per local day, for the dots on the mini calendar (browser time zone → after mount).
+  const dayInfo = useMemo(() => {
+    const map = new Map<string, DayInfo>();
+    if (!now) return map;
+    for (const m of markers) {
+      const key = toYMD(new Date(m.starts_at));
+      const info = map.get(key) ?? { count: 0, pending: 0 };
+      info.count++;
+      if (m.status === "pending") info.pending++;
+      map.set(key, info);
+    }
+    return map;
+  }, [markers, now]);
+
+  /** Sidebar click: jump the calendar to that week and open the appointment. */
+  function openFromList(a: Appointment) {
+    const start = new Date(a.starts_at);
+    if (startOfWeek(start).getTime() !== weekStart.getTime()) goToWeek(start);
+    setModal({ mode: "view", appointment: a });
   }
 
   const visible = appointments.filter((a) => a.status !== "cancelled" && a.status !== "declined");
@@ -94,11 +120,12 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
             }}
             onPick={goToWeek}
             today={now}
+            dayInfo={dayInfo}
           />
 
           <div className="border-t border-slate-100 p-5">
             {isDoctor ? (
-              <TodayList appointments={visible} now={now} onOpen={(a) => setModal({ mode: "view", appointment: a })} />
+              <UpcomingList appointments={upcoming} now={now} onOpen={openFromList} />
             ) : (
               <>
                 <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.doctors}</h3>
@@ -315,9 +342,9 @@ function IconButton({ label, onClick, d }: { label: string; onClick: () => void;
 }
 
 function MiniCalendar({
-  year, month, weekStart, onMonth, onPick, today,
+  year, month, weekStart, onMonth, onPick, today, dayInfo,
 }: {
-  year: number; month: number; weekStart: Date; today: Date | null;
+  year: number; month: number; weekStart: Date; today: Date | null; dayInfo: Map<string, DayInfo>;
   onMonth: (delta: number) => void; onPick: (d: Date) => void;
 }) {
   const { t } = useI18n();
@@ -342,12 +369,19 @@ function MiniCalendar({
           const inWeek = d >= weekStart && d <= weekEnd;
           const isToday = today && isSameDay(d, today);
           const col = i % 7;
+          const info = dayInfo.get(toYMD(d));
+          const tip = info
+            ? [t.calendar.dayCount.replace("{n}", String(info.count)), info.pending ? t.calendar.dayPending.replace("{n}", String(info.pending)) : ""]
+                .filter(Boolean).join(", ")
+            : undefined;
           return (
             <button
               key={i}
               onClick={() => onPick(d)}
+              title={tip}
+              aria-label={tip ? `${d.getDate()} — ${tip}` : undefined}
               className={[
-                "h-8 text-sm transition",
+                "relative h-9 text-sm transition",
                 inWeek ? "bg-brand-50 ring-1 ring-inset ring-brand-200" : "",
                 inWeek && col === 0 ? "rounded-l-full" : "",
                 inWeek && col === 6 ? "rounded-r-full" : "",
@@ -355,9 +389,19 @@ function MiniCalendar({
                 inMonth ? "text-slate-700" : "text-slate-300",
               ].join(" ")}
             >
-              <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : ""}`}>
+              <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : ""} ${info && !isToday ? "font-semibold" : ""}`}>
                 {d.getDate()}
               </span>
+              {info && (
+                // Notification badge: number of appointments that day (amber = has pending requests).
+                <span
+                  className={`absolute -top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white ${
+                    info.pending ? "bg-amber-500" : "bg-brand-500"
+                  } ${inMonth ? "" : "opacity-50"}`}
+                >
+                  {info.count > 9 ? "9+" : info.count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -366,33 +410,63 @@ function MiniCalendar({
   );
 }
 
-function TodayList({ appointments, now, onOpen }: { appointments: Appointment[]; now: Date | null; onOpen: (a: Appointment) => void }) {
-  const { t } = useI18n();
-  const today = now ? appointments.filter((a) => isSameDay(new Date(a.starts_at), now)) : [];
+/** Doctor's sidebar: all upcoming appointments grouped by day. */
+function UpcomingList({ appointments, now, onOpen }: { appointments: Appointment[]; now: Date | null; onOpen: (a: Appointment) => void }) {
+  const { lang, t } = useI18n();
+  if (!now) return <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.todayList}</h3>;
+
+  const items = appointments.filter((a) => new Date(a.ends_at) >= now);
+  const groups: { key: string; date: Date; items: Appointment[] }[] = [];
+  for (const a of items) {
+    const date = new Date(a.starts_at);
+    const key = toYMD(date);
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.items.push(a);
+    else groups.push({ key, date, items: [a] });
+  }
+
   return (
     <>
-      <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.todayList}</h3>
-      {today.length === 0 ? (
+      <h3 className="mb-3 flex items-center gap-2 font-semibold text-slate-900">
+        {t.calendar.todayList}
+        {items.length > 0 && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600">{items.length}</span>}
+      </h3>
+      {items.length === 0 ? (
         <p className="text-sm text-slate-500">{t.calendar.noToday}</p>
       ) : (
-        <ul className="space-y-1">
-          {today.map((a) => (
-            <li key={a.id}>
-              <button onClick={() => onOpen(a)} className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left hover:bg-slate-50">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">
-                  {a.patient ? initials(a.patient) : "?"}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-900">{fullName(a.patient)}</span>
-                  <span className="block truncate text-xs text-brand-600">{a.title}</span>
-                </span>
-                <span className="text-xs text-slate-500">
-                  {formatTime(new Date(a.starts_at))}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="-mx-1 max-h-[45vh] space-y-4 overflow-y-auto px-1">
+          {groups.map((g) => {
+            const weekday = t.calendar.weekdays[(g.date.getDay() + 6) % 7];
+            return (
+              <div key={g.key}>
+                <p className="mb-1 px-2.5 text-xs font-medium uppercase tracking-wide text-slate-400">
+                  {isSameDay(g.date, now) ? t.calendar.today : `${weekday}, ${formatDate(g.date, lang)}`}
+                </p>
+                <ul className="space-y-1">
+                  {g.items.map((a) => (
+                    <li key={a.id}>
+                      <button onClick={() => onOpen(a)} className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left hover:bg-slate-50">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">
+                          {a.patient ? initials(a.patient) : "?"}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-900">{fullName(a.patient)}</span>
+                          <span className="block truncate text-xs text-brand-600">{a.title}</span>
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-xs text-slate-500">{formatTime(new Date(a.starts_at))}</span>
+                          {a.status === "pending" && (
+                            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${STATUS_BADGE.pending}`}>{t.status.pending}</span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       )}
     </>
   );

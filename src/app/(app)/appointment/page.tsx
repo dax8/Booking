@@ -1,7 +1,7 @@
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { addDays, parseYMD, startOfWeek, toYMD } from "@/lib/date";
 import { APPOINTMENT_SELECT, type Appointment, type BusySlot, type Profile } from "@/lib/types";
-import { AppointmentView } from "./appointment-view";
+import { AppointmentView, type DayMarker } from "./appointment-view";
 
 type Props = { searchParams: Promise<{ week?: string; doctor?: string }> };
 
@@ -45,11 +45,36 @@ export default async function AppointmentPage({ searchParams }: Props) {
   else if (isAdmin) { if (selectedDoctorId) appointmentsQuery = appointmentsQuery.eq("doctor_id", selectedDoctorId); }
   else appointmentsQuery = appointmentsQuery.eq("patient_id", me.id);
 
-  const [appointmentsRes, patientsRes] = await Promise.all([
+  // Dots on the mini calendar: every active appointment (times only, light query).
+  let markersQuery = supabase
+    .from("appointments")
+    .select("starts_at, status")
+    .in("status", ["pending", "scheduled", "completed"])
+    .order("starts_at")
+    .limit(5000);
+  if (isDoctor) markersQuery = markersQuery.eq("doctor_id", me.id);
+  else if (isAdmin) { if (selectedDoctorId) markersQuery = markersQuery.eq("doctor_id", selectedDoctorId); }
+  else markersQuery = markersQuery.eq("patient_id", me.id);
+
+  // Doctor's sidebar list: all upcoming appointments, not only this week.
+  const upcomingQuery = isDoctor
+    ? supabase
+        .from("appointments")
+        .select(APPOINTMENT_SELECT)
+        .eq("doctor_id", me.id)
+        .in("status", ["pending", "scheduled"])
+        .gte("ends_at", addDays(new Date(), -1).toISOString())
+        .order("starts_at")
+        .limit(200)
+    : Promise.resolve({ data: [] });
+
+  const [appointmentsRes, patientsRes, markersRes, upcomingRes] = await Promise.all([
     appointmentsQuery,
     isDoctor || isAdmin
       ? supabase.from("profiles").select("*").eq("role", "patient").eq("active", true).order("last_name")
       : Promise.resolve({ data: [] }),
+    markersQuery,
+    upcomingQuery,
   ]);
 
   // For patients: show when the selected doctor is busy (times only).
@@ -72,6 +97,8 @@ export default async function AppointmentPage({ searchParams }: Props) {
       patients={(patientsRes.data ?? []) as unknown as Profile[]}
       busy={busy}
       selectedDoctorId={selectedDoctorId}
+      markers={(markersRes.data ?? []) as unknown as DayMarker[]}
+      upcoming={(upcomingRes.data ?? []) as unknown as Appointment[]}
     />
   );
 }
