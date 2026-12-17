@@ -47,7 +47,8 @@ export async function createAppointment(input: AppointmentInput): Promise<Action
   if (new Date(input.starts_at) < new Date()) return { error: t.errors.pastDate };
 
   const isDoctor = me.role === "doctor";
-  const patient_id = isDoctor ? input.patient_id : me.id;
+  const isAdmin = me.role === "admin";
+  const patient_id = isDoctor || isAdmin ? input.patient_id : me.id;
   const doctor_id = isDoctor ? me.id : input.doctor_id;
   if (!patient_id) return { error: t.errors.choosePatient };
   if (!doctor_id) return { error: t.errors.chooseDoctor };
@@ -92,8 +93,8 @@ export async function setAppointmentStatus(id: string, status: AppointmentStatus
   const { t } = await getI18n();
   const me = await getCurrentProfile();
   if (!me) return { error: t.errors.notLoggedIn };
-  // Patients may only cancel; doctors can also mark as completed / re-open.
-  if (me.role !== "doctor" && status !== "cancelled") return { error: t.errors.noPermission };
+  // Patients may only cancel; doctors and admins can also mark as completed / re-open.
+  if (me.role === "patient" && status !== "cancelled") return { error: t.errors.noPermission };
 
   const supabase = await createClient();
   const { error } = await supabase.from("appointments").update({ status }).eq("id", id);

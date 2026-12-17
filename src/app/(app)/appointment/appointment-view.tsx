@@ -29,6 +29,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
   const pathname = usePathname();
   const params = useSearchParams();
   const isDoctor = me.role === "doctor";
+  const isAdmin = me.role === "admin";
   const { t } = useI18n();
 
   const weekStart = useMemo(() => parseYMD(weekYMD), [weekYMD]);
@@ -103,6 +104,17 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                 <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.doctors}</h3>
                 {doctors.length === 0 && <p className="text-sm text-slate-500">{t.calendar.noDoctors}</p>}
                 <ul className="space-y-1">
+                  {isAdmin && (
+                    <li>
+                      <button
+                        onClick={() => navigate({ doctor: null })}
+                        className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition ${!selectedDoctorId ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-slate-50"}`}
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">∗</span>
+                        <span className="text-sm font-medium text-slate-900">{t.admin.allDoctors}</span>
+                      </button>
+                    </li>
+                  )}
                   {doctors.map((d) => (
                     <li key={d.id}>
                       <button
@@ -118,7 +130,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                     </li>
                   ))}
                 </ul>
-                {selectedDoctorId && (
+                {selectedDoctorId && !isAdmin && (
                   <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
                     <span className="inline-block h-3 w-3 rounded bg-[repeating-linear-gradient(45deg,#e2e8f0_0_3px,transparent_3px_6px)] ring-1 ring-slate-200" />
                     {t.calendar.busyLegend}
@@ -223,7 +235,9 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                           >
                             <p className="truncate font-semibold">{a.title}</p>
                             <p className="truncate opacity-80">{formatTime(start)} – {formatTime(end)}</p>
-                            <p className="truncate opacity-70">{isDoctor ? fullName(a.patient) : doctorName(a.doctor)}</p>
+                            <p className="truncate opacity-70">
+                              {isDoctor ? fullName(a.patient) : isAdmin ? `${doctorName(a.doctor)} · ${fullName(a.patient)}` : doctorName(a.doctor)}
+                            </p>
                           </button>
                         );
                       })}

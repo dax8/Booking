@@ -65,6 +65,7 @@ function EditForm({
   me: Profile; doctors: Profile[]; patients: Profile[]; defaultDoctorId: string | null; onClose: () => void;
 }) {
   const isDoctor = me.role === "doctor";
+  const isAdmin = me.role === "admin";
   const { t } = useI18n();
   const existing = state.mode === "edit" ? state.appointment : null;
   const start = existing ? new Date(existing.starts_at) : state.mode === "create" ? state.start : new Date();
@@ -102,7 +103,7 @@ function EditForm({
         <input id="title" name="title" required defaultValue={existing?.title ?? ""} placeholder={t.modal.namePlaceholder} className="input" autoFocus />
       </div>
 
-      {!existing && (isDoctor ? (
+      {!existing && (isDoctor || isAdmin) && (
         <div>
           <label className="label" htmlFor="patient_id">{t.modal.patient}</label>
           <select id="patient_id" name="patient_id" required className="input" defaultValue="">
@@ -112,7 +113,8 @@ function EditForm({
             ))}
           </select>
         </div>
-      ) : (
+      )}
+      {!existing && !isDoctor && (
         <div>
           <label className="label" htmlFor="doctor_id">{t.modal.doctor}</label>
           <select id="doctor_id" name="doctor_id" required className="input" defaultValue={defaultDoctorId ?? ""}>
@@ -122,7 +124,7 @@ function EditForm({
             ))}
           </select>
         </div>
-      ))}
+      )}
 
       <div className="grid grid-cols-[1fr_auto_auto] gap-3">
         <div>
@@ -157,7 +159,8 @@ function EditForm({
 /* ---------------- Details ---------------- */
 
 function Details({ appointment: a, me, onClose, onEdit }: { appointment: Appointment; me: Profile; onClose: () => void; onEdit: (a: Appointment) => void }) {
-  const isDoctor = me.role === "doctor";
+  // Doctors and admins manage appointments; patients may only edit/cancel future ones.
+  const isDoctor = me.role === "doctor" || me.role === "admin";
   const { lang, t } = useI18n();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();

@@ -2,20 +2,21 @@
 
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Supabase (Postgres + Auth)
 
-Dve uloge korisnika:
+Tri uloge korisnika:
 
-| | Pacijent | Doktor |
-|---|---|---|
-| **Dashboard** | info o usluzi + sledeći termini | info o usluzi + sledeći termini |
-| **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | — (tab se ne prikazuje doktoru) |
-| **Appointment** | nedeljni kalendar, izbor doktora, zauzeti termini doktora, zakazivanje/otkazivanje | nedeljni kalendar svojih termina, zakazivanje za pacijenta, izmena, „završen", brisanje |
+| | Pacijent | Doktor | Admin |
+|---|---|---|---|
+| **Dashboard** | info o usluzi + sledeći termini | info o usluzi + sledeći termini | info o usluzi + svi sledeći termini |
+| **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | — (tab se ne prikazuje doktoru) | — |
+| **Appointment** | nedeljni kalendar, izbor doktora, zauzeti termini doktora, zakazivanje/otkazivanje | nedeljni kalendar svojih termina, zakazivanje za pacijenta, izmena, „završen", brisanje | svi termini, filter po doktoru, zakazivanje za bilo kog pacijenta |
+| **Admin** | — | — | odobravanje doktora, uloge, (de)aktivacija naloga, tekst Dashboarda |
 
-Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „Moj profil" (pacijent → tab Patient, doktor → `/profile`) i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
+Header: tabovi (doktor ne vidi tab Patient, samo admin vidi tab Admin), ime i uloga korisnika, meni sa „Moj profil" (pacijent → tab Patient, doktor i admin → `/profile`) i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
 
 ## Pokretanje lokalno
 
 1. **Supabase projekat** — napravi ga na [supabase.com](https://supabase.com).
-2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`.
+2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`, pa zatim `supabase/migrations/002_admin.sql`.
 3. **Env** — kopiraj `.env.example` u `.env.local` i upiši URL i anon key (Project Settings → API).
 4. **Auth URL** — Supabase → *Authentication → URL Configuration*: Site URL `http://localhost:3000`, Redirect URL `http://localhost:3000/auth/callback`.
 5. ```bash
@@ -24,19 +25,18 @@ Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „M
    ```
 6. Otvori http://localhost:3000 i registruj se.
 
-### Kako postati doktor
+### Uloge
 
-Pri registraciji označi **„Registrujem se kao doktor"** i upiši specijalnost.
-
-> ⚠️ Svako ko se registruje može sam da izabere ulogu doktora. Za produkciju razmisli o odobravanju doktora.
-
-Postojećeg korisnika možeš i ručno da prebaciš u doktora:
+- **Pacijent** — svako ko se registruje bez oznake „doktor".
+- **Doktor** — pri registraciji označi **„Registrujem se kao doktor"**. Nalog **čeka odobrenje admina**; do tada vidi samo poruku da čeka.
+- **Admin** — postavlja se samo ručno, u SQL Editoru:
 
 ```sql
-update public.profiles
-set role = 'doctor', specialty = 'Pedijatar'
-where email = 'doktor@primer.com';
+update public.profiles set role = 'admin', approved = true where email = 'tvoj@email.com';
 ```
+
+Admin u tabu **Admin → Korisnici** odobrava doktore, menja uloge i deaktivira naloge, a u **Admin → Sadržaj** menja tekst Dashboarda za svaki jezik.
+Svoju ulogu i status admin ne može da menja (da se ne bi slučajno zaključao).
 
 > Za brže testiranje možeš isključiti potvrdu emaila: *Authentication → Providers → Email → Confirm email*.
 
@@ -50,13 +50,15 @@ src/
       dashboard/       info o proizvodu
       patient/         profil + istorija (pacijent) / lista pacijenata (doktor)
       appointment/     kalendar, modal za termin, server akcije
-      profile/         profil doktora (ime, specijalnost, statistika)
+      profile/         profil doktora/admina
+      admin/           korisnici (odobravanje, uloge) i uređivanje teksta Dashboarda
     auth/callback/     potvrda emaila
   components/          header, logo, prikaz datuma
   lib/                 supabase klijenti, tipovi, datumi, formatiranje
   lib/i18n/            prevodi (sr/en) — SVI tekstovi, uključujući Dashboard
   middleware.ts        osvežava sesiju i štiti rute
 supabase/schema.sql    tabele, RLS pravila, trigger za profil
+supabase/migrations/   izmene baze posle početne šeme (pokreću se redom)
 ```
 
 ## Jezici (srpski / engleski)

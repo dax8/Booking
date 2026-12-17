@@ -11,7 +11,7 @@ import { HistoryTable } from "./history-table";
 // Patient tab is only for patients; doctors work from the Appointment tab.
 export default async function PatientPage() {
   const profile = (await getCurrentProfile())!;
-  if (profile.role === "doctor") redirect("/appointment");
+  if (profile.role !== "patient") redirect("/appointment");
   return <PatientView profile={profile} />;
 }
 

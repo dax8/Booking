@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
-import { doctorName, initials } from "@/lib/format";
+import { doctorName, fullName, initials } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { ProfileForm } from "../patient/profile-form";
 
-// Doctor's own profile. Patients edit theirs in the Patient tab.
+// Profile for doctors and admins. Patients edit theirs in the Patient tab.
 export default async function ProfilePage() {
   const profile = (await getCurrentProfile())!;
-  if (profile.role !== "doctor") redirect("/patient");
+  if (profile.role === "patient") redirect("/patient");
+  const isDoctor = profile.role === "doctor";
 
   const { t } = await getI18n();
   const supabase = await createClient();
@@ -39,12 +40,13 @@ export default async function ProfilePage() {
               {initials(profile)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-lg font-semibold text-slate-900">{doctorName(profile)}</p>
-              <p className="truncate text-sm text-brand-600">{profile.specialty || t.nav.doctor}</p>
+              <p className="truncate text-lg font-semibold text-slate-900">{isDoctor ? doctorName(profile) : fullName(profile)}</p>
+              <p className="truncate text-sm text-brand-600">{isDoctor ? profile.specialty || t.nav.doctor : t.nav.admin}</p>
             </div>
           </div>
           <p className="mt-4 truncate text-sm text-slate-500">{profile.email}</p>
 
+          {isDoctor && (
           <dl className="mt-6 grid gap-3">
             {stats.map((s) => (
               <div key={s.label} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
@@ -53,11 +55,12 @@ export default async function ProfilePage() {
               </div>
             ))}
           </dl>
+          )}
         </section>
 
         <section className="card p-6">
           <h2 className="mb-1 font-semibold text-slate-900">{t.profile.personalData}</h2>
-          <p className="mb-5 text-sm text-slate-500">{t.profile.doctorHint}</p>
+          {isDoctor && <p className="mb-5 text-sm text-slate-500">{t.profile.doctorHint}</p>}
           <ProfileForm profile={profile} />
         </section>
       </div>

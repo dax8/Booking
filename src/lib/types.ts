@@ -1,4 +1,4 @@
-export type Role = "patient" | "doctor";
+export type Role = "patient" | "doctor" | "admin";
 export type AppointmentStatus = "scheduled" | "completed" | "cancelled";
 
 export type Profile = {
@@ -10,6 +10,8 @@ export type Profile = {
   date_of_birth: string | null;
   phone: string | null;
   specialty: string | null;
+  approved: boolean; // doctors wait for admin approval
+  active: boolean;   // admin can deactivate accounts
   created_at: string;
 };
 

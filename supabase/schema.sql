@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Booking app — Supabase schema
--- Run in Supabase Dashboard → SQL Editor (once, on an empty project).
+-- Run in Supabase Dashboard → SQL Editor (once, on an empty project),
+-- then run every file in supabase/migrations/ in order (002_admin.sql, …).
 -- =====================================================================
 
 create extension if not exists btree_gist;

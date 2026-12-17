@@ -4,22 +4,29 @@ import { getI18n } from "@/lib/i18n/server";
 import { APPOINTMENT_SELECT, type Appointment } from "@/lib/types";
 import { doctorName, fullName } from "@/lib/format";
 import { LocalDateTime } from "@/components/local-date";
+import { mergeProduct } from "@/lib/content";
 
 export default async function DashboardPage() {
   const profile = (await getCurrentProfile())!;
-  const { t } = await getI18n();
-  const product = t.product;
+  const { lang, t } = await getI18n();
   const supabase = await createClient();
   const isDoctor = profile.role === "doctor";
+  const isAdmin = profile.role === "admin";
 
-  const { data } = await supabase
+  // Dashboard text: defaults, overridden by what the admin saved.
+  const { data: content } = await supabase.from("site_content").select("product").eq("lang", lang).maybeSingle();
+  const product = mergeProduct(lang, content?.product);
+
+  let upcomingQuery = supabase
     .from("appointments")
     .select(APPOINTMENT_SELECT)
-    .eq(isDoctor ? "doctor_id" : "patient_id", profile.id)
     .eq("status", "scheduled")
     .gte("starts_at", new Date().toISOString())
     .order("starts_at")
-    .limit(3);
+    .limit(isAdmin ? 5 : 3);
+  // Admin sees everyone's upcoming appointments (RLS allows it).
+  if (!isAdmin) upcomingQuery = upcomingQuery.eq(isDoctor ? "doctor_id" : "patient_id", profile.id);
+  const { data } = await upcomingQuery;
 
   const upcoming = (data ?? []) as unknown as Appointment[];
 
@@ -65,7 +72,7 @@ export default async function DashboardPage() {
             {isDoctor ? "Dr. " : ""}{fullName(profile)}
           </p>
           <span className="mt-2 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-            {isDoctor ? `${t.nav.doctor}${profile.specialty ? ` · ${profile.specialty}` : ""}` : t.nav.patientRole}
+            {isAdmin ? t.nav.admin : isDoctor ? `${t.nav.doctor}${profile.specialty ? ` · ${profile.specialty}` : ""}` : t.nav.patientRole}
           </span>
         </div>
 
@@ -82,7 +89,7 @@ export default async function DashboardPage() {
                 <li key={a.id} className="rounded-2xl bg-slate-50 p-4">
                   <p className="font-medium text-slate-900">{a.title}</p>
                   <p className="text-sm text-slate-500">
-                    {isDoctor ? fullName(a.patient) : doctorName(a.doctor)}
+                    {isDoctor ? fullName(a.patient) : isAdmin ? `${doctorName(a.doctor)} · ${fullName(a.patient)}` : doctorName(a.doctor)}
                   </p>
                   <p className="mt-1 text-sm text-brand-600"><LocalDateTime iso={a.starts_at} /></p>
                 </li>

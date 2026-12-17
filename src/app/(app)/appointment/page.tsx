@@ -10,32 +10,51 @@ export default async function AppointmentPage({ searchParams }: Props) {
   const me = (await getCurrentProfile())!;
   const supabase = await createClient();
   const isDoctor = me.role === "doctor";
+  const isAdmin = me.role === "admin";
 
   const weekStart = startOfWeek(parseYMD(week));
   // Pad by a day on each side so the viewer's time zone never cuts events off.
   const from = addDays(weekStart, -1).toISOString();
   const to = addDays(weekStart, 8).toISOString();
 
-  const [appointmentsRes, doctorsRes, patientsRes] = await Promise.all([
-    supabase
-      .from("appointments")
-      .select(APPOINTMENT_SELECT)
-      .eq(isDoctor ? "doctor_id" : "patient_id", me.id)
-      .lt("starts_at", to)
-      .gt("ends_at", from)
-      .order("starts_at"),
-    supabase.from("profiles").select("*").eq("role", "doctor").order("last_name"),
-    isDoctor
-      ? supabase.from("profiles").select("*").eq("role", "patient").order("last_name")
+  // Bookable doctors (approved + active).
+  const { data: doctorsData } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("role", "doctor")
+    .eq("approved", true)
+    .eq("active", true)
+    .order("last_name");
+  const doctors = (doctorsData ?? []) as unknown as Profile[];
+
+  // Patients: selected doctor (busy slots + default in the form).
+  // Admin: optional filter by doctor (null = all doctors).
+  const selectedDoctorId = isDoctor
+    ? null
+    : isAdmin
+      ? (doctors.some((d) => d.id === doctor) ? doctor! : null)
+      : (doctor ?? doctors[0]?.id ?? null);
+
+  let appointmentsQuery = supabase
+    .from("appointments")
+    .select(APPOINTMENT_SELECT)
+    .lt("starts_at", to)
+    .gt("ends_at", from)
+    .order("starts_at");
+  if (isDoctor) appointmentsQuery = appointmentsQuery.eq("doctor_id", me.id);
+  else if (isAdmin) { if (selectedDoctorId) appointmentsQuery = appointmentsQuery.eq("doctor_id", selectedDoctorId); }
+  else appointmentsQuery = appointmentsQuery.eq("patient_id", me.id);
+
+  const [appointmentsRes, patientsRes] = await Promise.all([
+    appointmentsQuery,
+    isDoctor || isAdmin
+      ? supabase.from("profiles").select("*").eq("role", "patient").eq("active", true).order("last_name")
       : Promise.resolve({ data: [] }),
   ]);
 
-  const doctors = (doctorsRes.data ?? []) as unknown as Profile[];
-  const selectedDoctorId = !isDoctor ? (doctor ?? doctors[0]?.id ?? null) : null;
-
   // For patients: show when the selected doctor is busy (times only).
   let busy: BusySlot[] = [];
-  if (selectedDoctorId) {
+  if (!isDoctor && !isAdmin && selectedDoctorId) {
     const { data } = await supabase.rpc("doctor_busy_slots", {
       p_doctor: selectedDoctorId,
       p_from: from,

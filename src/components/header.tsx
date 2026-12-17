@@ -12,9 +12,10 @@ import type { Dict } from "@/lib/i18n/dictionaries";
 import { LanguageSwitcher } from "./language-switcher";
 
 const TABS: { href: string; label: keyof Dict["nav"]; roles: Profile["role"][] }[] = [
-  { href: "/dashboard", label: "dashboard", roles: ["patient", "doctor"] },
+  { href: "/dashboard", label: "dashboard", roles: ["patient", "doctor", "admin"] },
   { href: "/patient", label: "patient", roles: ["patient"] },
-  { href: "/appointment", label: "appointment", roles: ["patient", "doctor"] },
+  { href: "/appointment", label: "appointment", roles: ["patient", "doctor", "admin"] },
+  { href: "/admin", label: "admin", roles: ["admin"] },
 ];
 
 export function Header({ profile }: { profile: Profile }) {
@@ -31,7 +32,7 @@ export function Header({ profile }: { profile: Profile }) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  const roleLabel = profile.role === "doctor" ? t.nav.doctor : t.nav.patientRole;
+  const roleLabel = { doctor: t.nav.doctor, admin: t.nav.admin, patient: t.nav.patientRole }[profile.role];
 
   return (
     <header className="card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
@@ -84,7 +85,7 @@ export function Header({ profile }: { profile: Profile }) {
               <p className="truncate text-xs text-slate-500">{profile.email}</p>
             </div>
             <Link
-              href={profile.role === "doctor" ? "/profile" : "/patient"}
+              href={profile.role === "patient" ? "/patient" : "/profile"}
               onClick={() => setOpen(false)}
               className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
             >
