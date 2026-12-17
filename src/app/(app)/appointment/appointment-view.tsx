@@ -484,7 +484,7 @@ function MiniCalendar({
               aria-label={tip ? `${d.getDate()} — ${tip}` : undefined}
               className={[
                 "relative h-11 text-sm transition md:h-9",
-                inWeek ? "bg-brand-50 ring-1 ring-inset ring-brand-200" : "",
+                inWeek ? "bg-brand-50" : "",
                 inWeek && col === 0 ? "rounded-l-full" : "",
                 inWeek && col === 6 ? "rounded-r-full" : "",
                 !inWeek ? "rounded-full hover:bg-slate-100" : "",
