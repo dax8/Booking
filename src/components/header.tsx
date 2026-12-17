@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Logo } from "./logo";
+import { logout } from "@/app/(auth)/actions";
+import type { Profile } from "@/lib/types";
+import { initials } from "@/lib/format";
+
+const TABS = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/patient", label: "Patient" },
+  { href: "/appointment", label: "Appointment" },
+];
+
+export function Header({ profile }: { profile: Profile }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+
+  const roleLabel = profile.role === "doctor" ? "Doktor" : "Pacijent";
+
+  return (
+    <header className="card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+      <Link href="/dashboard"><Logo /></Link>
+
+      <nav className="order-3 flex w-full justify-center gap-1.5 md:order-none md:w-auto">
+        {TABS.map((tab) => {
+          const active = pathname.startsWith(tab.href);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={
+                active
+                  ? "rounded-full bg-gradient-to-b from-brand-400 to-brand-600 px-5 py-2 text-sm font-medium text-white shadow-sm"
+                  : "rounded-full bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-100 transition hover:bg-slate-100"
+              }
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="relative" ref={menuRef}>
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 transition hover:bg-slate-50"
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+            {initials(profile)}
+          </span>
+          <span className="hidden text-left sm:block">
+            <span className="block text-sm font-medium text-slate-900">
+              {profile.role === "doctor" ? "Dr. " : ""}{profile.first_name} {profile.last_name}
+            </span>
+            <span className="block text-xs text-slate-500">{roleLabel}</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-400"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+
+        {open && (
+          <div role="menu" className="absolute right-0 z-30 mt-2 w-60 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-slate-100">
+            <div className="px-3 py-2">
+              <p className="text-sm font-medium text-slate-900">{profile.first_name} {profile.last_name}</p>
+              <p className="truncate text-xs text-slate-500">{profile.email}</p>
+            </div>
+            <Link href="/patient" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+              Moj profil
+            </Link>
+            <form action={logout}>
+              <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
+                Odjavi se
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

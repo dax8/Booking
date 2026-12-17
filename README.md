@@ -1,0 +1,66 @@
+# Booking — zakazivanje termina
+
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Supabase (Postgres + Auth)
+
+Dve uloge korisnika:
+
+| | Pacijent | Doktor |
+|---|---|---|
+| **Dashboard** | info o usluzi + sledeći termini | info o usluzi + sledeći termini |
+| **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | lista svih pacijenata, pretraga, detalji + istorija termina kod tog doktora |
+| **Appointment** | nedeljni kalendar, izbor doktora, zauzeti termini doktora, zakazivanje/otkazivanje | nedeljni kalendar svojih termina, zakazivanje za pacijenta, izmena, „završen", brisanje |
+
+Header: tabovi, ime i uloga korisnika, meni sa „Moj profil" i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
+
+## Pokretanje lokalno
+
+1. **Supabase projekat** — napravi ga na [supabase.com](https://supabase.com).
+2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`.
+3. **Env** — kopiraj `.env.example` u `.env.local` i upiši URL i anon key (Project Settings → API).
+4. **Auth URL** — Supabase → *Authentication → URL Configuration*: Site URL `http://localhost:3000`, Redirect URL `http://localhost:3000/auth/callback`.
+5. ```bash
+   npm install
+   npm run dev
+   ```
+6. Otvori http://localhost:3000 i registruj se.
+
+### Kako postati doktor
+
+Registracija uvek pravi **pacijenta** (da niko ne bi mogao sam sebi da dodeli ulogu doktora). Doktora postavljaš ručno u SQL Editoru:
+
+```sql
+update public.profiles
+set role = 'doctor', specialty = 'Pedijatar'
+where email = 'doktor@primer.com';
+```
+
+> Za brže testiranje možeš isključiti potvrdu emaila: *Authentication → Providers → Email → Confirm email*.
+
+## Struktura
+
+```
+src/
+  app/
+    (auth)/            login, register, server akcije (login/register/logout)
+    (app)/             zaštićeni deo sa headerom
+      dashboard/       info o proizvodu
+      patient/         profil + istorija (pacijent) / lista pacijenata (doktor)
+      appointment/     kalendar, modal za termin, server akcije
+    auth/callback/     potvrda emaila
+  components/          header, logo, prikaz datuma
+  content/product.ts   TEKST za Dashboard — menjaš ovde
+  lib/                 supabase klijenti, tipovi, datumi, formatiranje
+  middleware.ts        osvežava sesiju i štiti rute
+supabase/schema.sql    tabele, RLS pravila, trigger za profil
+```
+
+## Bezbednost (RLS)
+
+- Pacijent vidi samo svoje termine i profile doktora.
+- Doktor vidi sve pacijente i samo termine koji su kod njega.
+- Doktor ne može imati dva termina koja se preklapaju (constraint u bazi).
+- Korisnik ne može sam promeniti svoju ulogu ni email.
+
+## Deploy (kasnije)
+
+Vercel → Import iz GitHub-a → dodaj iste env promenljive → u Supabase dodaj produkcijski domen u Site URL / Redirect URLs.
