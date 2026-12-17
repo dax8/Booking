@@ -56,7 +56,8 @@ as $$
   select exists (select 1 from public.profiles where id = uid and role = 'doctor');
 $$;
 
--- New sign-ups always become patients. Doctors are promoted manually:
+-- Role comes from the sign-up form ("I'm registering as a doctor" checkbox).
+-- Doctors can also be set manually:
 --   update public.profiles set role = 'doctor', specialty = 'Pedijatar' where email = '...';
 create or replace function public.handle_new_user()
 returns trigger
@@ -65,14 +66,16 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, first_name, last_name, date_of_birth, phone)
+  insert into public.profiles (id, email, first_name, last_name, date_of_birth, phone, role, specialty)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data ->> 'first_name', ''),
     coalesce(new.raw_user_meta_data ->> 'last_name', ''),
     nullif(new.raw_user_meta_data ->> 'date_of_birth', '')::date,
-    nullif(new.raw_user_meta_data ->> 'phone', '')
+    nullif(new.raw_user_meta_data ->> 'phone', ''),
+    case when new.raw_user_meta_data ->> 'role' = 'doctor' then 'doctor'::public.user_role else 'patient'::public.user_role end,
+    nullif(new.raw_user_meta_data ->> 'specialty', '')
   );
   return new;
 end;

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { register } from "../actions";
 import { useI18n } from "@/lib/i18n/client";
 
 export default function RegisterPage() {
   const { t } = useI18n();
   const [state, action, pending] = useActionState(register, undefined);
+  const [isDoctor, setIsDoctor] = useState(false);
 
   if (state?.message) {
     return (
@@ -47,6 +48,27 @@ export default function RegisterPage() {
           <label className="label" htmlFor="password">{t.auth.passwordMin} *</label>
           <input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" />
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 transition hover:bg-slate-50 has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50">
+          <input
+            type="checkbox"
+            name="is_doctor"
+            checked={isDoctor}
+            onChange={(e) => setIsDoctor(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-brand-500"
+          />
+          <span>
+            <span className="block text-sm font-medium text-slate-800">{t.auth.registerAsDoctor}</span>
+            <span className="block text-xs text-slate-500">{t.auth.registerAsDoctorHint}</span>
+          </span>
+        </label>
+
+        {isDoctor && (
+          <div>
+            <label className="label" htmlFor="specialty">{t.auth.specialty}</label>
+            <input id="specialty" name="specialty" placeholder={t.auth.specialtyPlaceholder} className="input" />
+          </div>
+        )}
 
         {state?.error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{state.error}</p>}
 

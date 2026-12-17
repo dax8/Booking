@@ -26,7 +26,11 @@ Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „M
 
 ### Kako postati doktor
 
-Registracija uvek pravi **pacijenta** (da niko ne bi mogao sam sebi da dodeli ulogu doktora). Doktora postavljaš ručno u SQL Editoru:
+Pri registraciji označi **„Registrujem se kao doktor"** i upiši specijalnost.
+
+> ⚠️ Svako ko se registruje može sam da izabere ulogu doktora. Za produkciju razmisli o odobravanju doktora.
+
+Postojećeg korisnika možeš i ručno da prebaciš u doktora:
 
 ```sql
 update public.profiles

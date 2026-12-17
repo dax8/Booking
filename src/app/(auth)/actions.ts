@@ -27,6 +27,8 @@ export async function register(_prev: ActionState, formData: FormData): Promise<
   const date_of_birth = String(formData.get("date_of_birth") ?? "");
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const is_doctor = formData.get("is_doctor") === "on";
+  const specialty = is_doctor ? String(formData.get("specialty") ?? "").trim() : "";
 
   if (!first_name || !last_name || !email) return { error: t.auth.errors.missingFields };
   if (password.length < 8) return { error: t.auth.errors.shortPassword };
@@ -37,7 +39,8 @@ export async function register(_prev: ActionState, formData: FormData): Promise<
     email,
     password,
     options: {
-      data: { first_name, last_name, date_of_birth },
+      // Read by the handle_new_user() trigger in supabase/schema.sql.
+      data: { first_name, last_name, date_of_birth, role: is_doctor ? "doctor" : "patient", specialty },
       emailRedirectTo: `${origin}/auth/callback`,
     },
   });
