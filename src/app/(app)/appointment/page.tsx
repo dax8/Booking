@@ -1,6 +1,6 @@
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { addDays, parseYMD, startOfWeek, toYMD } from "@/lib/date";
-import { APPOINTMENT_SELECT, type Appointment, type BusySlot, type Profile } from "@/lib/types";
+import { APPOINTMENT_SELECT, BLOCK_SELECT, type Appointment, type BusySlot, type CalendarBlock, type Profile } from "@/lib/types";
 import { AppointmentView, type DayMarker } from "./appointment-view";
 
 type Props = { searchParams: Promise<{ week?: string; doctor?: string }> };
@@ -68,13 +68,25 @@ export default async function AppointmentPage({ searchParams }: Props) {
         .limit(200)
     : Promise.resolve({ data: [] });
 
-  const [appointmentsRes, patientsRes, markersRes, upcomingRes] = await Promise.all([
+  // Holidays (doctor_id null) + leave of the doctor(s) in view. Small table → fetch the recent past and all future.
+  let blocksQuery = supabase
+    .from("calendar_blocks")
+    .select(BLOCK_SELECT)
+    .gte("ends_at", addDays(new Date(), -400).toISOString())
+    .order("starts_at")
+    .limit(1000);
+  const blockDoctor = isDoctor ? me.id : selectedDoctorId;
+  if (blockDoctor) blocksQuery = blocksQuery.or(`doctor_id.is.null,doctor_id.eq.${blockDoctor}`);
+  else if (!isAdmin) blocksQuery = blocksQuery.is("doctor_id", null);
+
+  const [appointmentsRes, patientsRes, markersRes, upcomingRes, blocksRes] = await Promise.all([
     appointmentsQuery,
     isDoctor || isAdmin
       ? supabase.from("profiles").select("*").eq("role", "patient").eq("active", true).order("last_name")
       : Promise.resolve({ data: [] }),
     markersQuery,
     upcomingQuery,
+    blocksQuery,
   ]);
 
   // For patients: show when the selected doctor is busy (times only).
@@ -99,6 +111,7 @@ export default async function AppointmentPage({ searchParams }: Props) {
       selectedDoctorId={selectedDoctorId}
       markers={(markersRes.data ?? []) as unknown as DayMarker[]}
       upcoming={(upcomingRes.data ?? []) as unknown as Appointment[]}
+      blocks={(blocksRes.data ?? []) as unknown as CalendarBlock[]}
     />
   );
 }

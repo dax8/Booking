@@ -26,6 +26,8 @@ function dbError(t: Dict, error: { code?: string; message: string }): ActionStat
       return { error: t.errors.endAfterStart };
     case "42501":
       return { error: t.errors.noPermission };
+    case "PM001": // calendar_blocks trigger: message is the block's title
+      return { error: `${t.errors.blocked}: ${error.message}` };
     default:
       return { error: error.message };
   }

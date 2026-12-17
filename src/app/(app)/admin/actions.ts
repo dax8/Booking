@@ -113,6 +113,71 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   return { message: t.admin.userCreated, created: { email, password } };
 }
 
+/* ---------------- Calendar blocks (holidays, leave) ---------------- */
+
+export type BlockInput = {
+  kind: "holiday" | "vacation" | "other";
+  title: string;
+  doctor_id: string | null; // null = all doctors
+  starts_at: string;        // ISO, computed in the browser from local dates
+  ends_at: string;
+  all_day: boolean;
+};
+
+export async function createBlock(input: BlockInput): Promise<ActionState> {
+  const { t } = await getI18n();
+  const me = await requireAdmin();
+  if (!me) return { error: t.errors.noPermission };
+
+  const title = input.title.trim();
+  if (!title) return { error: t.errors.titleRequired };
+  const start = new Date(input.starts_at);
+  const end = new Date(input.ends_at);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return { error: t.errors.invalidDate };
+  if (end <= start) return { error: t.errors.endAfterStart };
+  if (!["holiday", "vacation", "other"].includes(input.kind)) return { error: t.errors.noPermission };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("calendar_blocks").insert({
+    kind: input.kind,
+    title,
+    doctor_id: input.doctor_id || null,
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    all_day: input.all_day,
+    created_by: me.id,
+  });
+  if (error) return dbError(t, error);
+
+  // Existing appointments are kept, but the admin should know about them.
+  let conflicts = supabase
+    .from("appointments")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["pending", "scheduled"])
+    .lt("starts_at", end.toISOString())
+    .gt("ends_at", start.toISOString());
+  if (input.doctor_id) conflicts = conflicts.eq("doctor_id", input.doctor_id);
+  const { count } = await conflicts;
+
+  revalidatePath("/", "layout");
+  return count
+    ? { message: `${t.blocks.created} ${t.blocks.conflicts.replace("{n}", String(count))}` }
+    : { message: t.blocks.created };
+}
+
+export async function deleteBlock(id: string): Promise<ActionState> {
+  const { t } = await getI18n();
+  const me = await requireAdmin();
+  if (!me) return { error: t.errors.noPermission };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("calendar_blocks").delete().eq("id", id);
+  if (error) return dbError(t, error);
+
+  revalidatePath("/", "layout");
+  return { message: t.blocks.removed };
+}
+
 /* ---------------- Dashboard content ---------------- */
 
 export async function saveContent(_prev: ActionState, formData: FormData): Promise<ActionState> {

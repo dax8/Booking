@@ -78,6 +78,17 @@ Termine koje zakaže doktor ili admin su odmah potvrđeni (bez mejla). Mejlovi s
 Sa pošiljaocem `onboarding@resend.dev` Resend šalje **samo na email tvog Resend naloga** — za prave pacijente
 verifikuj svoj domen u Resendu.
 
+## Neradni dani (praznici i odsustva)
+
+Admin u **Admin → Neradni dani** blokira period:
+- **Praznik** — važi za sve doktore (npr. Nova godina, Božić).
+- **Odmor / odsustvo** ili **Drugo** — za jednog doktora ili za sve.
+- Ceo dan / više dana, ili samo određeni sati.
+
+U blokiranom periodu niko ne može da zakaže ni pomeri termin (proverava se u bazi). Blokade se vide u kalendaru
+(šrafirano), u malom kalendaru i traci dana (crveno). Ako u periodu već postoje termini, admin dobija upozorenje
+sa brojem termina — oni se ne otkazuju sami. Admin klikom na blokadu u kalendaru može da je ukloni.
+
 ## Jezici (srpski / engleski)
 
 Prekidač **SR / EN** je u headeru (i na stranicama za prijavu). Izbor se pamti u kolačiću `lang`; pri prvoj poseti

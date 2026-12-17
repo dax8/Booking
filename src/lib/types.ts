@@ -37,6 +37,22 @@ export type Appointment = {
 
 export type BusySlot = { starts_at: string; ends_at: string };
 
+export type BlockKind = "holiday" | "vacation" | "other";
+
+/** Admin-defined period when no one can book: holiday (doctor_id null = all doctors) or a doctor's leave. */
+export type CalendarBlock = {
+  id: string;
+  doctor_id: string | null;
+  kind: BlockKind;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  doctor?: PersonRef | null;
+};
+
+export const BLOCK_SELECT = "*, doctor:profiles!calendar_blocks_doctor_id_fkey(id, first_name, last_name)";
+
 /** Select string that joins patient + doctor names onto an appointment. */
 export const APPOINTMENT_SELECT =
   "*, patient:profiles!appointments_patient_id_fkey(id, first_name, last_name), doctor:profiles!appointments_doctor_id_fkey(id, first_name, last_name, specialty)";

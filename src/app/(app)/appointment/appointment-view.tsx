@@ -6,7 +6,9 @@ import {
   addDays, formatDate, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
 } from "@/lib/date";
 import { STATUS_BADGE, doctorName, eventColor, fullName, initials } from "@/lib/format";
-import type { Appointment, AppointmentStatus, BusySlot, Profile } from "@/lib/types";
+import type { Appointment, AppointmentStatus, BusySlot, CalendarBlock, Profile } from "@/lib/types";
+import { blockOnDay, blocksOnDay } from "@/lib/blocks";
+import { deleteBlock } from "@/app/(app)/admin/actions";
 import { AppointmentModal, type ModalState } from "./appointment-modal";
 import { useI18n } from "@/lib/i18n/client";
 
@@ -30,8 +32,16 @@ const HOUR_H = 64; // px per hour
 export type DayMarker = { starts_at: string; status: AppointmentStatus };
 type DayInfo = { count: number; pending: number };
 
+/** Striped look per block type (holiday = rose, leave = sky). */
+const BLOCK_STYLE: Record<CalendarBlock["kind"], string> = {
+  holiday: "bg-[repeating-linear-gradient(135deg,#fff1f2_0_8px,#ffe4e6_8px_16px)] text-rose-700 border-rose-200",
+  vacation: "bg-[repeating-linear-gradient(135deg,#f0f9ff_0_8px,#e0f2fe_8px_16px)] text-sky-700 border-sky-200",
+  other: "bg-[repeating-linear-gradient(135deg,#f8fafc_0_8px,#f1f5f9_8px_16px)] text-slate-600 border-slate-200",
+};
+
 type Props = {
   me: Profile;
+  blocks: CalendarBlock[];
   markers: DayMarker[];
   upcoming: Appointment[];
   weekYMD: string;
@@ -42,7 +52,7 @@ type Props = {
   selectedDoctorId: string | null;
 };
 
-export function AppointmentView({ me, weekYMD, appointments, doctors, patients, busy, selectedDoctorId, markers, upcoming }: Props) {
+export function AppointmentView({ me, weekYMD, appointments, doctors, patients, busy, selectedDoctorId, markers, upcoming, blocks }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -160,6 +170,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
             onPick={focusDay}
             today={now}
             dayInfo={dayInfo}
+            blocks={blocks}
           />
 
           <div className="border-t border-slate-100 p-5">
@@ -256,12 +267,14 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                 const active = isSameDay(d, focusDate);
                 const today = now && isSameDay(d, now);
                 const info = dayInfo.get(toYMD(d));
+                const dayBlocks = now ? blocksOnDay(blocks, d) : [];
                 return (
                   <button
                     key={i}
                     onClick={() => setFocusYMD(toYMD(d))}
+                    title={dayBlocks.map((b) => b.title).join(", ") || undefined}
                     className={`relative flex flex-col items-center rounded-2xl py-1.5 transition ${
-                      active ? "bg-brand-500 text-white" : today ? "text-brand-600" : "text-slate-600"
+                      active ? "bg-brand-500 text-white" : dayBlocks.length ? "bg-rose-50 text-rose-600" : today ? "text-brand-600" : "text-slate-600"
                     }`}
                   >
                     <span className="text-[11px] font-medium uppercase">{t.calendar.weekdays[i]}</span>
@@ -343,6 +356,41 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                             className="pointer-events-none absolute inset-x-1 rounded-lg bg-[repeating-linear-gradient(45deg,#f1f5f9_0_6px,#e2e8f0_6px_8px)] ring-1 ring-slate-200"
                             style={pos}
                           />
+                        );
+                      })}
+
+                      {blocks.map((b) => {
+                        const seg = now ? blockOnDay(b, day) : null;
+                        if (!seg) return null;
+                        const sMin = seg.start.getHours() * 60 + seg.start.getMinutes();
+                        const eMin = seg.fullDay || !isSameDay(seg.start, seg.end) ? 24 * 60 : seg.end.getHours() * 60 + seg.end.getMinutes();
+                        if (eMin <= START_HOUR * 60 || sMin >= END_HOUR * 60) return null;
+                        const top = ((Math.max(sMin, START_HOUR * 60) - START_HOUR * 60) / 60) * HOUR_H;
+                        const height = ((Math.min(eMin, END_HOUR * 60) - Math.max(sMin, START_HOUR * 60)) / 60) * HOUR_H;
+                        const label = (
+                          <>
+                            <span className="text-[11px] font-semibold uppercase tracking-wide">{t.blocks.kinds[b.kind]}</span>
+                            <span className="line-clamp-2 text-xs font-medium">{b.title}</span>
+                            {isAdmin && b.doctor_id && <span className="truncate text-[11px] opacity-80">{doctorName(b.doctor)}</span>}
+                          </>
+                        );
+                        const cls = `absolute inset-x-0 flex flex-col items-center gap-0.5 overflow-hidden border-y px-1.5 pt-2 text-center ${BLOCK_STYLE[b.kind]}`;
+                        return isAdmin ? (
+                          <button
+                            key={`blk-${b.id}`}
+                            title={`${b.title} — ${t.blocks.remove}?`}
+                            className={`${cls} cursor-pointer hover:brightness-95`}
+                            style={{ top, height }}
+                            onClick={() => {
+                              if (confirm(`${b.title}\n\n${t.blocks.confirmRemove}`)) void deleteBlock(b.id);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ) : (
+                          <div key={`blk-${b.id}`} title={b.title} className={cls} style={{ top, height }}>
+                            {label}
+                          </div>
                         );
                       })}
 
@@ -444,9 +492,9 @@ function IconButton({ label, onClick, d }: { label: string; onClick: () => void;
 }
 
 function MiniCalendar({
-  year, month, weekStart, onMonth, onPick, today, dayInfo,
+  year, month, weekStart, onMonth, onPick, today, dayInfo, blocks,
 }: {
-  year: number; month: number; weekStart: Date; today: Date | null; dayInfo: Map<string, DayInfo>;
+  year: number; month: number; weekStart: Date; today: Date | null; dayInfo: Map<string, DayInfo>; blocks: CalendarBlock[];
   onMonth: (delta: number) => void; onPick: (d: Date) => void;
 }) {
   const { t } = useI18n();
@@ -472,10 +520,12 @@ function MiniCalendar({
           const isToday = today && isSameDay(d, today);
           const col = i % 7;
           const info = dayInfo.get(toYMD(d));
-          const tip = info
-            ? [t.calendar.dayCount.replace("{n}", String(info.count)), info.pending ? t.calendar.dayPending.replace("{n}", String(info.pending)) : ""]
-                .filter(Boolean).join(", ")
-            : undefined;
+          const dayBlocks = today ? blocksOnDay(blocks, d) : [];
+          const tip = [
+            ...dayBlocks.map((b) => `${t.blocks.kinds[b.kind]}: ${b.title}`),
+            info ? t.calendar.dayCount.replace("{n}", String(info.count)) : "",
+            info?.pending ? t.calendar.dayPending.replace("{n}", String(info.pending)) : "",
+          ].filter(Boolean).join(", ") || undefined;
           return (
             <button
               key={i}
@@ -491,7 +541,7 @@ function MiniCalendar({
                 inMonth ? "text-slate-700" : "text-slate-300",
               ].join(" ")}
             >
-              <span className={`inline-flex h-9 w-9 items-center md:h-7 md:w-7 justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : ""} ${info && !isToday ? "font-semibold" : ""}`}>
+              <span className={`inline-flex h-9 w-9 items-center md:h-7 md:w-7 justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : dayBlocks.length ? "bg-rose-100 text-rose-700" : ""} ${info && !isToday ? "font-semibold" : ""}`}>
                 {d.getDate()}
               </span>
               {info && (
