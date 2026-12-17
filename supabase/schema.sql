@@ -138,3 +138,24 @@ create policy "appointments_update" on public.appointments
 create policy "appointments_delete" on public.appointments
   for delete to authenticated
   using (doctor_id = auth.uid());
+
+-- ---------- Privileges ----------
+-- Newer Supabase projects don't expose new tables to the API automatically.
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.appointments to authenticated;
+grant execute on function public.is_doctor(uuid) to authenticated;
+grant execute on function public.doctor_busy_slots(uuid, timestamptz, timestamptz) to authenticated;
+
+-- ---------- Backfill profiles ----------
+-- Creates profiles for users who signed up before this schema existed.
+-- Safe to run again at any time.
+insert into public.profiles (id, email, first_name, last_name, date_of_birth)
+select
+  id,
+  email,
+  coalesce(raw_user_meta_data ->> 'first_name', ''),
+  coalesce(raw_user_meta_data ->> 'last_name', ''),
+  nullif(raw_user_meta_data ->> 'date_of_birth', '')::date
+from auth.users
+on conflict (id) do nothing;
