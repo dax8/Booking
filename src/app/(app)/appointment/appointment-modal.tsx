@@ -6,7 +6,7 @@ import { STATUS_BADGE, doctorName, fullName } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import type { ActionState, Appointment, Profile } from "@/lib/types";
 import {
-  createAppointment, deleteAppointment, setAppointmentStatus, updateAppointment, type AppointmentInput,
+  createAppointment, deleteAppointment, respondToRequest, setAppointmentStatus, updateAppointment, type AppointmentInput,
 } from "./actions";
 
 export type ModalState =
@@ -146,11 +146,15 @@ function EditForm({
         <textarea id="description" name="description" rows={3} defaultValue={existing?.description ?? ""} className="input resize-none" />
       </div>
 
+      {!isDoctor && !isAdmin && <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-700">{t.modal.requestHint}</p>}
+
       {result?.error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{result.error}</p>}
 
       <div className="flex justify-end gap-2 pt-2">
         <button type="button" onClick={onClose} className="btn-ghost">{t.modal.cancel}</button>
-        <button type="submit" disabled={pending} className="btn-primary">{pending ? t.modal.saving : t.modal.save}</button>
+        <button type="submit" disabled={pending} className="btn-primary">
+          {pending ? t.modal.saving : !isDoctor && !isAdmin ? t.modal.sendRequest : t.modal.save}
+        </button>
       </div>
     </form>
   );
@@ -167,6 +171,9 @@ function Details({ appointment: a, me, onClose, onEdit }: { appointment: Appoint
   const start = new Date(a.starts_at);
   const end = new Date(a.ends_at);
   const isFuture = start > new Date();
+  const [note, setNote] = useState("");
+  // Patients can change/cancel their own future requests and appointments.
+  const isOpen = a.status === "scheduled" || a.status === "pending";
 
   const run = (fn: () => Promise<ActionState>) =>
     startTransition(async () => {
@@ -187,15 +194,42 @@ function Details({ appointment: a, me, onClose, onEdit }: { appointment: Appoint
         <Row label={t.modal.doctor}>{doctorName(a.doctor)}{a.doctor?.specialty ? ` (${a.doctor.specialty})` : ""}</Row>
         <Row label={t.modal.patient}>{fullName(a.patient)}</Row>
         {a.description && <Row label={t.modal.description}>{a.description}</Row>}
+        {a.doctor_note && <Row label={t.modal.doctorNote}>{a.doctor_note}</Row>}
       </dl>
+
+      {a.status === "pending" && !isDoctor && (
+        <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{t.modal.pendingInfo}</p>
+      )}
+
+      {a.status === "pending" && isDoctor && (
+        <div className="mt-5">
+          <label className="label" htmlFor="doctor_note">{t.modal.noteLabel}</label>
+          <textarea
+            id="doctor_note"
+            rows={2}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t.modal.notePlaceholder}
+            className="input resize-none"
+          />
+          <div className="mt-3 flex justify-end gap-2">
+            <button disabled={pending} onClick={() => run(() => respondToRequest(a.id, "declined", note))} className="btn-ghost text-red-600">
+              {t.modal.decline}
+            </button>
+            <button disabled={pending} onClick={() => run(() => respondToRequest(a.id, "approved", note))} className="btn-primary">
+              {t.modal.approve}
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        {a.status === "scheduled" && (isDoctor || isFuture) && (
+        {isOpen && (isDoctor || isFuture) && (
           <button disabled={pending} onClick={() => onEdit(a)} className="btn-ghost">{t.modal.edit}</button>
         )}
-        {a.status === "scheduled" && (isDoctor || isFuture) && (
+        {isOpen && (isDoctor || isFuture) && (
           <button disabled={pending} onClick={() => run(() => setAppointmentStatus(a.id, "cancelled"))} className="btn-ghost text-red-600">
             {t.modal.cancelAppointment}
           </button>
@@ -205,7 +239,7 @@ function Details({ appointment: a, me, onClose, onEdit }: { appointment: Appoint
             {t.modal.complete}
           </button>
         )}
-        {isDoctor && a.status !== "scheduled" && (
+        {isDoctor && (a.status === "completed" || a.status === "cancelled") && (
           <button disabled={pending} onClick={() => run(() => setAppointmentStatus(a.id, "scheduled"))} className="btn-ghost">
             {t.modal.reopen}
           </button>

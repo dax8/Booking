@@ -21,7 +21,7 @@ export async function login(_prev: ActionState, formData: FormData): Promise<Act
 }
 
 export async function register(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { t } = await getI18n();
+  const { lang, t } = await getI18n();
   const first_name = String(formData.get("first_name") ?? "").trim();
   const last_name = String(formData.get("last_name") ?? "").trim();
   const date_of_birth = String(formData.get("date_of_birth") ?? "");
@@ -40,7 +40,7 @@ export async function register(_prev: ActionState, formData: FormData): Promise<
     password,
     options: {
       // Read by the handle_new_user() trigger in supabase/schema.sql.
-      data: { first_name, last_name, date_of_birth, role: is_doctor ? "doctor" : "patient", specialty },
+      data: { first_name, last_name, date_of_birth, role: is_doctor ? "doctor" : "patient", specialty, lang },
       emailRedirectTo: `${origin}/auth/callback`,
     },
   });

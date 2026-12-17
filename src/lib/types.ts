@@ -1,5 +1,5 @@
 export type Role = "patient" | "doctor" | "admin";
-export type AppointmentStatus = "scheduled" | "completed" | "cancelled";
+export type AppointmentStatus = "pending" | "scheduled" | "completed" | "cancelled" | "declined";
 
 export type Profile = {
   id: string;
@@ -12,6 +12,7 @@ export type Profile = {
   specialty: string | null;
   approved: boolean; // doctors wait for admin approval
   active: boolean;   // admin can deactivate accounts
+  lang?: "sr" | "en"; // language for emails
   created_at: string;
 };
 
@@ -28,6 +29,7 @@ export type Appointment = {
   starts_at: string;
   ends_at: string;
   status: AppointmentStatus;
+  doctor_note: string | null;
   created_at: string;
   patient: PersonRef | null;
   doctor: PersonRef | null;

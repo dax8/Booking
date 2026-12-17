@@ -61,7 +61,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
     setModal({ mode: "create", start, end });
   }
 
-  const visible = appointments.filter((a) => a.status !== "cancelled");
+  const visible = appointments.filter((a) => a.status !== "cancelled" && a.status !== "declined");
   const ownStarts = new Set(appointments.map((a) => new Date(a.starts_at).getTime()));
 
   return (
@@ -226,14 +226,14 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                           <button
                             key={a.id}
                             onClick={() => setModal({ mode: "view", appointment: a })}
-                            className={`absolute overflow-hidden rounded-xl border px-2.5 py-1.5 text-left text-xs shadow-sm transition hover:brightness-95 ${eventColor(a.title)} ${done ? "opacity-60" : ""}`}
+                            className={`absolute overflow-hidden rounded-xl border px-2.5 py-1.5 text-left text-xs shadow-sm transition hover:brightness-95 ${a.status === "pending" ? "border-dashed border-amber-400 bg-amber-50 text-amber-900" : eventColor(a.title)} ${done ? "opacity-60" : ""}`}
                             style={{
                               ...pos,
                               left: `calc(${(lane / lanes) * 100}% + 4px)`,
                               width: `calc(${100 / lanes}% - 8px)`,
                             }}
                           >
-                            <p className="truncate font-semibold">{a.title}</p>
+                            <p className="truncate font-semibold">{a.status === "pending" && <span title={t.status.pending}>⏳ </span>}{a.title}</p>
                             <p className="truncate opacity-80">{formatTime(start)} – {formatTime(end)}</p>
                             <p className="truncate opacity-70">
                               {isDoctor ? fullName(a.patient) : isAdmin ? `${doctorName(a.doctor)} · ${fullName(a.patient)}` : doctorName(a.doctor)}

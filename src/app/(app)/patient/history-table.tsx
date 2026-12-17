@@ -31,6 +31,7 @@ export function HistoryTable({ appointments, show }: { appointments: Appointment
               <td className="py-3 pr-4">
                 <p className="font-medium text-slate-900">{a.title}</p>
                 {a.description && <p className="text-xs text-slate-500">{a.description}</p>}
+                {a.doctor_note && <p className="mt-1 text-xs text-brand-700">💬 {a.doctor_note}</p>}
               </td>
               <td className="py-3 pr-4 text-slate-600">
                 {show === "doctor" ? doctorName(a.doctor) : fullName(a.patient)}

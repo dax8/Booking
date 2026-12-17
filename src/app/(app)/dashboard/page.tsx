@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { getI18n } from "@/lib/i18n/server";
 import { APPOINTMENT_SELECT, type Appointment } from "@/lib/types";
-import { doctorName, fullName } from "@/lib/format";
+import { STATUS_BADGE, doctorName, fullName } from "@/lib/format";
 import { LocalDateTime } from "@/components/local-date";
 import { mergeProduct } from "@/lib/content";
 
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
   let upcomingQuery = supabase
     .from("appointments")
     .select(APPOINTMENT_SELECT)
-    .eq("status", "scheduled")
+    .in("status", ["scheduled", "pending"])
     .gte("starts_at", new Date().toISOString())
     .order("starts_at")
     .limit(isAdmin ? 5 : 3);
@@ -87,7 +87,10 @@ export default async function DashboardPage() {
             <ul className="mt-4 space-y-3">
               {upcoming.map((a) => (
                 <li key={a.id} className="rounded-2xl bg-slate-50 p-4">
-                  <p className="font-medium text-slate-900">{a.title}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-slate-900">{a.title}</p>
+                    {a.status === "pending" && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_BADGE.pending}`}>{t.status.pending}</span>}
+                  </div>
                   <p className="text-sm text-slate-500">
                     {isDoctor ? fullName(a.patient) : isAdmin ? `${doctorName(a.doctor)} · ${fullName(a.patient)}` : doctorName(a.doctor)}
                   </p>

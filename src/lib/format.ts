@@ -14,6 +14,8 @@ export function doctorName(p: Pick<PersonRef, "first_name" | "last_name"> | null
 }
 
 export const STATUS_BADGE: Record<AppointmentStatus, string> = {
+  pending: "bg-amber-100 text-amber-800",
+  declined: "bg-rose-50 text-rose-600",
   scheduled: "bg-brand-50 text-brand-700",
   completed: "bg-emerald-50 text-emerald-700",
   cancelled: "bg-slate-100 text-slate-500",

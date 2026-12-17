@@ -61,7 +61,7 @@ export type CreateUserState = (ActionState & { created?: { email: string; passwo
 const ROLES: Role[] = ["patient", "doctor", "admin"];
 
 export async function createUser(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
-  const { t } = await getI18n();
+  const { lang, t } = await getI18n();
   const me = await requireAdmin();
   if (!me) return { error: withDetail(t.errors.noPermission, "current user is not an active admin") };
 
@@ -100,7 +100,7 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
   // Users created by an admin are approved immediately.
   const { error: profileError } = await admin
     .from("profiles")
-    .update({ role, specialty, approved: true, active: true, first_name, last_name, date_of_birth, phone })
+    .update({ role, specialty, approved: true, active: true, first_name, last_name, date_of_birth, phone, lang })
     .eq("id", data.user.id);
   if (profileError) {
     console.error("[admin] profile update:", profileError);

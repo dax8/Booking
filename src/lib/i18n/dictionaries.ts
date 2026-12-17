@@ -187,7 +187,7 @@ const sr = {
     status: "Status",
   },
 
-  status: { scheduled: "Zakazan", completed: "Završen", cancelled: "Otkazan" },
+  status: { pending: "Na čekanju", scheduled: "Potvrđen", completed: "Završen", cancelled: "Otkazan", declined: "Odbijen" },
 
   calendar: {
     title: "Termini",
@@ -233,6 +233,14 @@ const sr = {
     delete: "Obriši",
     confirmDelete: "Obrisati termin trajno?",
     close: "Zatvori",
+    sendRequest: "Pošalji zahtev",
+    requestHint: "Doktor će dobiti zahtev mejlom. Kad ga prihvati ili odbije, stiže ti mejl sa odgovorom.",
+    approve: "Prihvati",
+    decline: "Odbij",
+    noteLabel: "Poruka pacijentu (opciono)",
+    notePlaceholder: "npr. Molim vas dođite 10 minuta ranije.",
+    doctorNote: "Poruka doktora",
+    pendingInfo: "Zahtev čeka odgovor doktora.",
   },
 
   errors: {
@@ -253,6 +261,31 @@ const sr = {
     updated: "Termin je izmenjen.",
     statusChanged: "Status je promenjen.",
     deleted: "Termin je obrisan.",
+    requestSent: "Zahtev je poslat doktoru.",
+    approved: "Termin je potvrđen i pacijent je obavešten.",
+    declined: "Zahtev je odbijen i pacijent je obavešten.",
+  },
+
+  email: {
+    open: "Otvori u aplikaciji",
+    footer: "Ovaj mejl je poslat automatski iz aplikacije Booking.",
+    requestSubject: "Novi zahtev za pregled: {patient}",
+    requestHeading: "Novi zahtev za pregled",
+    requestBody: "{patient} traži termin kod vas.",
+    rescheduleSubject: "Izmenjen zahtev za pregled: {patient}",
+    rescheduleBody: "{patient} je promenio/la vreme termina. Potrebno je ponovo potvrditi.",
+    approvedSubject: "Termin je potvrđen: {date}",
+    approvedHeading: "Vaš termin je potvrđen",
+    approvedBody: "{doctor} je potvrdio/la vaš termin.",
+    declinedSubject: "Zahtev za termin je odbijen",
+    declinedHeading: "Zahtev za termin nije prihvaćen",
+    declinedBody: "{doctor} nažalost ne može da vas primi u traženom terminu. Možete izabrati drugi termin u aplikaciji.",
+    title: "Termin",
+    when: "Vreme",
+    patient: "Pacijent",
+    doctor: "Doktor",
+    description: "Opis",
+    note: "Poruka doktora",
   },
 };
 
@@ -440,7 +473,7 @@ const en: Dict = {
     status: "Status",
   },
 
-  status: { scheduled: "Scheduled", completed: "Completed", cancelled: "Cancelled" },
+  status: { pending: "Pending", scheduled: "Confirmed", completed: "Completed", cancelled: "Cancelled", declined: "Declined" },
 
   calendar: {
     title: "Appointment",
@@ -486,6 +519,14 @@ const en: Dict = {
     delete: "Delete",
     confirmDelete: "Delete this appointment permanently?",
     close: "Close",
+    sendRequest: "Send request",
+    requestHint: "The doctor gets your request by email. You'll get an email when they accept or decline it.",
+    approve: "Accept",
+    decline: "Decline",
+    noteLabel: "Message to the patient (optional)",
+    notePlaceholder: "e.g. Please arrive 10 minutes early.",
+    doctorNote: "Doctor's note",
+    pendingInfo: "Waiting for the doctor's answer.",
   },
 
   errors: {
@@ -506,6 +547,31 @@ const en: Dict = {
     updated: "Appointment updated.",
     statusChanged: "Status changed.",
     deleted: "Appointment deleted.",
+    requestSent: "Your request was sent to the doctor.",
+    approved: "Appointment confirmed and the patient was notified.",
+    declined: "Request declined and the patient was notified.",
+  },
+
+  email: {
+    open: "Open in the app",
+    footer: "This email was sent automatically by the Booking app.",
+    requestSubject: "New appointment request: {patient}",
+    requestHeading: "New appointment request",
+    requestBody: "{patient} is requesting an appointment with you.",
+    rescheduleSubject: "Changed appointment request: {patient}",
+    rescheduleBody: "{patient} changed the time of the appointment. Please confirm it again.",
+    approvedSubject: "Appointment confirmed: {date}",
+    approvedHeading: "Your appointment is confirmed",
+    approvedBody: "{doctor} confirmed your appointment.",
+    declinedSubject: "Appointment request declined",
+    declinedHeading: "Your request was not accepted",
+    declinedBody: "Unfortunately {doctor} can't see you at the requested time. You can pick another time in the app.",
+    title: "Appointment",
+    when: "Time",
+    patient: "Patient",
+    doctor: "Doctor",
+    description: "Description",
+    note: "Doctor's note",
   },
 };
 

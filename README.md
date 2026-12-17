@@ -63,6 +63,21 @@ supabase/schema.sql    tabele, RLS pravila, trigger za profil
 supabase/migrations/   izmene baze posle početne šeme (pokreću se redom)
 ```
 
+## Zahtevi za termin i mejlovi
+
+1. Pacijent bira doktora i vreme → šalje **zahtev** (status *Na čekanju*, termin je rezervisan).
+2. Doktor dobija **mejl** sa detaljima i linkom ka kalendaru.
+3. U aplikaciji doktor klikne termin → **Prihvati** ili **Odbij** (uz opcionu poruku).
+4. Pacijent dobija **mejl** sa odgovorom (i porukom doktora). Odbijen termin oslobađa vreme.
+
+Ako pacijent promeni vreme već potvrđenog termina, termin se vraća na *Na čekanju* i doktor ponovo dobija mejl.
+Termine koje zakaže doktor ili admin su odmah potvrđeni (bez mejla). Mejlovi stižu na jeziku koji je korisnik poslednji izabrao.
+
+**Podešavanje (Resend):** napravi nalog na [resend.com](https://resend.com), kreiraj API key i upiši u `.env.local`
+`RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (vidi `.env.example`). Bez ključa se mejlovi samo ispisuju u terminalu.
+Sa pošiljaocem `onboarding@resend.dev` Resend šalje **samo na email tvog Resend naloga** — za prave pacijente
+verifikuj svoj domen u Resendu.
+
 ## Jezici (srpski / engleski)
 
 Prekidač **SR / EN** je u headeru (i na stranicama za prijavu). Izbor se pamti u kolačiću `lang`; pri prvoj poseti
