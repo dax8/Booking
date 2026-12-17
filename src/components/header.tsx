@@ -77,11 +77,13 @@ export function Header({ profile }: { profile: Profile }) {
               <p className="text-sm font-medium text-slate-900">{profile.first_name} {profile.last_name}</p>
               <p className="truncate text-xs text-slate-500">{profile.email}</p>
             </div>
-            {profile.role === "patient" && (
-              <Link href="/patient" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                Moj profil
-              </Link>
-            )}
+            <Link
+              href={profile.role === "doctor" ? "/profile" : "/patient"}
+              onClick={() => setOpen(false)}
+              className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              Moj profil
+            </Link>
             <form action={logout}>
               <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                 Odjavi se

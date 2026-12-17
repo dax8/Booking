@@ -10,7 +10,7 @@ Dve uloge korisnika:
 | **Patient** | svoj profil (ime, prezime, godine, email, telefon) + istorija zakazivanja | — (tab se ne prikazuje doktoru) |
 | **Appointment** | nedeljni kalendar, izbor doktora, zauzeti termini doktora, zakazivanje/otkazivanje | nedeljni kalendar svojih termina, zakazivanje za pacijenta, izmena, „završen", brisanje |
 
-Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „Moj profil" (samo pacijent) i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
+Header: tabovi (doktor ne vidi tab Patient), ime i uloga korisnika, meni sa „Moj profil" (pacijent → tab Patient, doktor → `/profile`) i „Odjavi se". Neprijavljeni korisnici se preusmeravaju na `/login`.
 
 ## Pokretanje lokalno
 
@@ -46,6 +46,7 @@ src/
       dashboard/       info o proizvodu
       patient/         profil + istorija (pacijent) / lista pacijenata (doktor)
       appointment/     kalendar, modal za termin, server akcije
+      profile/         profil doktora (ime, specijalnost, statistika)
     auth/callback/     potvrda emaila
   components/          header, logo, prikaz datuma
   content/product.ts   TEKST za Dashboard — menjaš ovde
