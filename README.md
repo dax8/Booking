@@ -18,6 +18,8 @@ Header: tabovi (doktor ne vidi tab Patient, samo admin vidi tab Admin), ime i ul
 1. **Supabase projekat** — napravi ga na [supabase.com](https://supabase.com).
 2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`, pa zatim `supabase/migrations/002_admin.sql`.
 3. **Env** — kopiraj `.env.example` u `.env.local` i upiši URL i anon key (Project Settings → API).
+   Za kreiranje korisnika iz admin panela upiši i `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API Keys → **secret** key).
+   Taj ključ zaobilazi sva pravila pristupa — nikad ga ne stavljaj u kod, na GitHub ni u promenljivu sa `NEXT_PUBLIC_`.
 4. **Auth URL** — Supabase → *Authentication → URL Configuration*: Site URL `http://localhost:3000`, Redirect URL `http://localhost:3000/auth/callback`.
 5. ```bash
    npm install
@@ -35,7 +37,7 @@ Header: tabovi (doktor ne vidi tab Patient, samo admin vidi tab Admin), ime i ul
 update public.profiles set role = 'admin', approved = true where email = 'tvoj@email.com';
 ```
 
-Admin u tabu **Admin → Korisnici** odobrava doktore, menja uloge i deaktivira naloge, a u **Admin → Sadržaj** menja tekst Dashboarda za svaki jezik.
+Admin u tabu **Admin → Korisnici** kreira korisnike (odmah aktivni, bez emaila za potvrdu), odobrava doktore, menja uloge i deaktivira naloge, a u **Admin → Sadržaj** menja tekst Dashboarda za svaki jezik.
 Svoju ulogu i status admin ne može da menja (da se ne bi slučajno zaključao).
 
 > Za brže testiranje možeš isključiti potvrdu emaila: *Authentication → Providers → Email → Confirm email*.

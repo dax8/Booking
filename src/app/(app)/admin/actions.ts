@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getI18n } from "@/lib/i18n/server";
 import { isLang, type Dict } from "@/lib/i18n/dictionaries";
 import type { ActionState, Role } from "@/lib/types";
@@ -40,6 +41,61 @@ export async function updateUser(userId: string, patch: UserPatch): Promise<Acti
 
   revalidatePath("/admin");
   return { message: t.admin.saved };
+}
+
+/* ---------------- Create user (no email confirmation) ---------------- */
+
+export type CreateUserState = (ActionState & { created?: { email: string; password: string } }) | undefined;
+
+const ROLES: Role[] = ["patient", "doctor", "admin"];
+
+export async function createUser(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
+  const { t } = await getI18n();
+  const me = await requireAdmin();
+  if (!me) return { error: t.errors.noPermission };
+
+  const admin = createAdminClient();
+  if (!admin) return { error: t.admin.missingServiceKey };
+
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  const first_name = get("first_name");
+  const last_name = get("last_name");
+  const email = get("email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const role = ROLES.find((r) => r === get("role")) ?? "patient";
+  const specialty = role === "doctor" ? get("specialty") || null : null;
+  const date_of_birth = get("date_of_birth") || null;
+  const phone = get("phone") || null;
+
+  if (!first_name || !last_name || !email) return { error: t.auth.errors.missingFields };
+  if (password.length < 8) return { error: t.auth.errors.shortPassword };
+
+  // email_confirm: true → account is active right away, no confirmation email.
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { first_name, last_name, date_of_birth: date_of_birth ?? "", phone: phone ?? "" },
+  });
+  if (error || !data.user) {
+    const exists = error?.code === "email_exists" || /already.*registered/i.test(error?.message ?? "");
+    return { error: exists ? t.admin.emailExists : error?.message ?? t.errors.noPermission };
+  }
+
+  // The sign-up trigger created the profile as a patient; set the chosen role.
+  // Users created by an admin are approved immediately.
+  const { error: profileError } = await admin
+    .from("profiles")
+    .update({ role, specialty, approved: true, active: true, first_name, last_name, date_of_birth, phone })
+    .eq("id", data.user.id);
+  if (profileError) {
+    // Don't leave a half-created account behind.
+    await admin.auth.admin.deleteUser(data.user.id);
+    return { error: profileError.message };
+  }
+
+  revalidatePath("/admin");
+  return { message: t.admin.userCreated, created: { email, password } };
 }
 
 /* ---------------- Dashboard content ---------------- */

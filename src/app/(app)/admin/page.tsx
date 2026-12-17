@@ -2,6 +2,7 @@ import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { getI18n } from "@/lib/i18n/server";
 import type { Profile, Role } from "@/lib/types";
 import { UsersTable } from "./users-table";
+import { CreateUserForm } from "./create-user-form";
 
 type Props = { searchParams: Promise<{ q?: string; role?: string }> };
 
@@ -41,6 +42,8 @@ export default async function AdminUsersPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-6">
+      <CreateUserForm />
+
       <section className="card p-6">
         <div className="mb-4 flex items-center gap-3">
           <h2 className="font-semibold text-slate-900">{t.admin.pendingSection}</h2>
