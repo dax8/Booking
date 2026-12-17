@@ -38,7 +38,7 @@ export function Header({ profile }: { profile: Profile }) {
     <header className="card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
       <Link href="/dashboard"><Logo /></Link>
 
-      <nav className="order-3 flex w-full justify-center gap-1.5 md:order-none md:w-auto">
+      <nav className="order-3 -mx-1 flex w-full justify-center gap-1.5 overflow-x-auto px-1 md:order-none md:mx-0 md:w-auto md:px-0">
         {TABS.filter((tab) => tab.roles.includes(profile.role)).map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
@@ -47,8 +47,8 @@ export function Header({ profile }: { profile: Profile }) {
               href={tab.href}
               className={
                 active
-                  ? "rounded-full bg-gradient-to-b from-brand-400 to-brand-600 px-5 py-2 text-sm font-medium text-white shadow-sm"
-                  : "rounded-full bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-100 transition hover:bg-slate-100"
+                  ? "shrink-0 rounded-full bg-gradient-to-b from-brand-400 to-brand-600 px-4 py-2.5 text-sm sm:px-5 sm:py-2 font-medium text-white shadow-sm"
+                  : "shrink-0 rounded-full bg-slate-50 px-4 py-2.5 text-sm sm:px-5 sm:py-2 font-medium text-slate-700 ring-1 ring-slate-100 transition hover:bg-slate-100"
               }
             >
               {t.nav[tab.label]}

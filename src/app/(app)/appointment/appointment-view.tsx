@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   addDays, formatDate, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
@@ -9,6 +9,19 @@ import { STATUS_BADGE, doctorName, eventColor, fullName, initials } from "@/lib/
 import type { Appointment, AppointmentStatus, BusySlot, Profile } from "@/lib/types";
 import { AppointmentModal, type ModalState } from "./appointment-modal";
 import { useI18n } from "@/lib/i18n/client";
+
+/** True on phone-sized screens (below Tailwind's md breakpoint). */
+function useIsMobile() {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return mobile;
+}
 
 const START_HOUR = 7;
 const END_HOUR = 21;
@@ -48,6 +61,33 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
     return () => clearInterval(t);
   }, []);
 
+  const isMobile = useIsMobile();
+  // Phone shows one day at a time; this is the day in focus (YYYY-MM-DD).
+  const [focusYMD, setFocusYMD] = useState<string | null>(null);
+  useEffect(() => {
+    if (!now) return;
+    setFocusYMD((cur) => {
+      const inWeek = (ymd: string | null) => !!ymd && days.some((d) => toYMD(d) === ymd);
+      if (inWeek(cur)) return cur;
+      const today = toYMD(now);
+      return inWeek(today) ? today : toYMD(days[0]);
+    });
+  }, [days, now]);
+  const focusDate = focusYMD ? parseYMD(focusYMD) : days[0];
+  const shownDays = isMobile ? [focusDate] : days;
+
+  /** Focus a day; switches week when needed. */
+  function focusDay(d: Date) {
+    setFocusYMD(toYMD(d));
+    if (startOfWeek(d).getTime() !== weekStart.getTime()) goToWeek(d);
+  }
+
+  // Start the grid scrolled to 08:00 instead of the top.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (gridRef.current) gridRef.current.scrollTop = (8 - START_HOUR) * HOUR_H;
+  }, []);
+
   const [modal, setModal] = useState<ModalState>(null);
   const [month, setMonth] = useState({ y: weekStart.getFullYear(), m: weekStart.getMonth() });
   useEffect(() => setMonth({ y: weekStart.getFullYear(), m: weekStart.getMonth() }), [weekStart]);
@@ -82,8 +122,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
 
   /** Sidebar click: jump the calendar to that week and open the appointment. */
   function openFromList(a: Appointment) {
-    const start = new Date(a.starts_at);
-    if (startOfWeek(start).getTime() !== weekStart.getTime()) goToWeek(start);
+    focusDay(new Date(a.starts_at));
     setModal({ mode: "view", appointment: a });
   }
 
@@ -108,8 +147,8 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
       </div>
 
       <div className="card grid overflow-hidden lg:grid-cols-[300px_1fr]">
-        {/* ---------- Sidebar ---------- */}
-        <aside className="border-b border-slate-100 lg:border-b-0 lg:border-r">
+        {/* ---------- Sidebar (below the calendar on phones) ---------- */}
+        <aside className="order-2 border-t border-slate-100 lg:order-1 lg:border-t-0 lg:border-r">
           <MiniCalendar
             year={month.y}
             month={month.m}
@@ -118,7 +157,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
               const d = new Date(month.y, month.m + delta, 1);
               setMonth({ y: d.getFullYear(), m: d.getMonth() });
             }}
-            onPick={goToWeek}
+            onPick={focusDay}
             today={now}
             dayInfo={dayInfo}
           />
@@ -168,40 +207,103 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
           </div>
         </aside>
 
-        {/* ---------- Week grid ---------- */}
-        <section className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
+        {/* ---------- Week grid (day view on phones) ---------- */}
+        <section className="order-1 min-w-0 lg:order-2">
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 sm:gap-3 sm:px-5 sm:py-4">
             <h2 className="text-lg font-semibold text-slate-900">
-              {t.calendar.months[days[3].getMonth()]} {days[3].getFullYear()}
+              {t.calendar.months[(isMobile ? focusDate : days[3]).getMonth()]} {(isMobile ? focusDate : days[3]).getFullYear()}
             </h2>
-            <button onClick={() => goToWeek(new Date())} className="rounded-full px-3.5 py-1 text-sm text-brand-600 ring-1 ring-brand-200 hover:bg-brand-50">
+            <button
+              onClick={() => focusDay(new Date())}
+              className="rounded-full px-3.5 py-1.5 text-sm text-brand-600 ring-1 ring-brand-200 hover:bg-brand-50"
+            >
               {t.calendar.today}
             </button>
-            <div className="flex">
-              <IconButton label={t.calendar.prevWeek} onClick={() => goToWeek(addDays(weekStart, -7))} d="m15 18-6-6 6-6" />
-              <IconButton label={t.calendar.nextWeek} onClick={() => goToWeek(addDays(weekStart, 7))} d="m9 18 6-6-6-6" />
+            <div className="ml-auto flex md:ml-0">
+              {isMobile ? (
+                <>
+                  <IconButton label={t.calendar.prevDay} onClick={() => focusDay(addDays(focusDate, -1))} d="m15 18-6-6 6-6" />
+                  <IconButton label={t.calendar.nextDay} onClick={() => focusDay(addDays(focusDate, 1))} d="m9 18 6-6-6-6" />
+                </>
+              ) : (
+                <>
+                  <IconButton label={t.calendar.prevWeek} onClick={() => goToWeek(addDays(weekStart, -7))} d="m15 18-6-6 6-6" />
+                  <IconButton label={t.calendar.nextWeek} onClick={() => goToWeek(addDays(weekStart, 7))} d="m9 18 6-6-6-6" />
+                </>
+              )}
             </div>
+
+            {/* Phones: pick the doctor right here instead of scrolling to the sidebar */}
+            {!isDoctor && isMobile && doctors.length > 0 && (
+              <select
+                value={selectedDoctorId ?? ""}
+                onChange={(e) => navigate({ doctor: e.target.value || null })}
+                aria-label={t.calendar.doctors}
+                className="input mt-1 w-full py-2"
+              >
+                {isAdmin && <option value="">{t.admin.allDoctors}</option>}
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>{doctorName(d)}{d.specialty ? ` — ${d.specialty}` : ""}</option>
+                ))}
+              </select>
+            )}
           </div>
 
-          <div className="max-h-[70vh] overflow-auto">
-            <div className="min-w-[760px]">
-              {/* Day headers */}
-              <div className="sticky top-0 z-20 grid grid-cols-[64px_repeat(7,1fr)] border-b border-slate-100 bg-white">
-                <div className="py-3 text-center text-[11px] text-slate-400">
-                  {now ? `GMT${now.getTimezoneOffset() <= 0 ? "+" : "-"}${Math.abs(now.getTimezoneOffset() / 60)}` : ""}
+          {/* Phones: strip with the 7 days of the week */}
+          {isMobile && (
+            <div className="grid grid-cols-7 gap-1 border-b border-slate-100 px-2 py-2">
+              {days.map((d, i) => {
+                const active = isSameDay(d, focusDate);
+                const today = now && isSameDay(d, now);
+                const info = dayInfo.get(toYMD(d));
+                return (
+                  <button
+                    key={i}
+                    onClick={() => setFocusYMD(toYMD(d))}
+                    className={`relative flex flex-col items-center rounded-2xl py-1.5 transition ${
+                      active ? "bg-brand-500 text-white" : today ? "text-brand-600" : "text-slate-600"
+                    }`}
+                  >
+                    <span className="text-[11px] font-medium uppercase">{t.calendar.weekdays[i]}</span>
+                    <span className="text-base font-semibold">{d.getDate()}</span>
+                    <span
+                      className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                        info ? (info.pending ? "bg-amber-500" : active ? "bg-white" : "bg-brand-500") : "bg-transparent"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div ref={gridRef} className="max-h-[65dvh] overflow-auto md:max-h-[70vh]">
+            <div className={isMobile ? "" : "min-w-[760px]"}>
+              {/* Day headers (desktop) */}
+              {!isMobile && (
+                <div className="sticky top-0 z-20 grid border-b border-slate-100 bg-white" style={{ gridTemplateColumns: `64px repeat(${shownDays.length}, minmax(0, 1fr))` }}>
+                  <div className="py-3 text-center text-[11px] text-slate-400">
+                    {now ? `GMT${now.getTimezoneOffset() <= 0 ? "+" : "-"}${Math.abs(now.getTimezoneOffset() / 60)}` : ""}
+                  </div>
+                  {shownDays.map((d) => {
+                    const today = now && isSameDay(d, now);
+                    return (
+                      <div key={toYMD(d)} className={`border-l border-slate-100 py-3 text-center text-xs font-medium uppercase ${today ? "text-brand-600" : "text-slate-500"}`}>
+                        {t.calendar.weekdays[(d.getDay() + 6) % 7]} {d.getDate()}
+                      </div>
+                    );
+                  })}
                 </div>
-                {days.map((d, i) => {
-                  const today = now && isSameDay(d, now);
-                  return (
-                    <div key={i} className={`border-l border-slate-100 py-3 text-center text-xs font-medium uppercase ${today ? "text-brand-600" : "text-slate-500"}`}>
-                      {t.calendar.weekdays[i]} {d.getDate()}
-                    </div>
-                  );
-                })}
-              </div>
+              )}
 
               {/* Body */}
-              <div className="relative grid grid-cols-[64px_repeat(7,1fr)]" style={{ height: (END_HOUR - START_HOUR) * HOUR_H }}>
+              <div
+                className="relative grid"
+                style={{
+                  height: (END_HOUR - START_HOUR) * HOUR_H,
+                  gridTemplateColumns: `${isMobile ? 52 : 64}px repeat(${shownDays.length}, minmax(0, 1fr))`,
+                }}
+              >
                 <div className="relative">
                   {Array.from({ length: END_HOUR - START_HOUR }, (_, i) => (
                     <div key={i} className="absolute right-2 -translate-y-1/2 text-[11px] text-slate-400" style={{ top: i * HOUR_H }}>
@@ -210,7 +312,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                   ))}
                 </div>
 
-                {days.map((day, di) => {
+                {shownDays.map((day, di) => {
                   const dayEvents = now ? layoutDay(visible, day) : [];
                   const dayBusy = now
                     ? busy.filter((b) => isSameDay(new Date(b.starts_at), day) && !ownStarts.has(new Date(b.starts_at).getTime()))
@@ -273,9 +375,9 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                 })}
 
                 {/* Current time line */}
-                {now && days.some((d) => isSameDay(d, now)) && now.getHours() >= START_HOUR && now.getHours() < END_HOUR && (
+                {now && shownDays.some((d) => isSameDay(d, now)) && now.getHours() >= START_HOUR && now.getHours() < END_HOUR && (
                   <div
-                    className="pointer-events-none absolute right-0 left-[64px] z-10 border-t border-dashed border-brand-500"
+                    className={`pointer-events-none absolute right-0 z-10 border-t border-dashed border-brand-500 ${isMobile ? "left-[52px]" : "left-[64px]"}`}
                     style={{ top: ((now.getHours() - START_HOUR) * 60 + now.getMinutes()) / 60 * HOUR_H }}
                   >
                     <span className="absolute -top-[5px] -left-[5px] h-2.5 w-2.5 rounded-full bg-brand-500" />
@@ -335,7 +437,7 @@ function layoutDay(appointments: Appointment[], day: Date) {
 
 function IconButton({ label, onClick, d }: { label: string; onClick: () => void; d: string }) {
   return (
-    <button onClick={onClick} aria-label={label} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
+    <button onClick={onClick} aria-label={label} className="rounded-full p-2.5 text-slate-500 hover:bg-slate-100 md:p-1.5">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={d} /></svg>
     </button>
   );
@@ -381,7 +483,7 @@ function MiniCalendar({
               title={tip}
               aria-label={tip ? `${d.getDate()} — ${tip}` : undefined}
               className={[
-                "relative h-9 text-sm transition",
+                "relative h-11 text-sm transition md:h-9",
                 inWeek ? "bg-brand-50 ring-1 ring-inset ring-brand-200" : "",
                 inWeek && col === 0 ? "rounded-l-full" : "",
                 inWeek && col === 6 ? "rounded-r-full" : "",
@@ -389,7 +491,7 @@ function MiniCalendar({
                 inMonth ? "text-slate-700" : "text-slate-300",
               ].join(" ")}
             >
-              <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : ""} ${info && !isToday ? "font-semibold" : ""}`}>
+              <span className={`inline-flex h-9 w-9 items-center md:h-7 md:w-7 justify-center rounded-full ${isToday ? "bg-brand-500 font-semibold text-white" : ""} ${info && !isToday ? "font-semibold" : ""}`}>
                 {d.getDate()}
               </span>
               {info && (

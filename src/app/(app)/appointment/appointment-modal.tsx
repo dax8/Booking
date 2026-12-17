@@ -30,14 +30,29 @@ export function AppointmentModal({ state, onClose, onEdit, me, doctors, patients
     if (!state) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Keep the page behind from scrolling while the dialog is open (important on phones).
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [state, onClose]);
 
   if (!state) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+    // Phone: bottom sheet that can fill the screen. Desktop: centered dialog.
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/30 backdrop-blur-[2px] sm:items-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-5 pt-3 shadow-xl sm:max-h-[90dvh] sm:max-w-md sm:rounded-3xl sm:px-6 sm:pt-6"
+      >
+        <div className="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-slate-200 sm:hidden" aria-hidden />
         {state.mode === "view" ? (
           <Details appointment={state.appointment} me={me} onClose={onClose} onEdit={onEdit} />
         ) : (
@@ -55,6 +70,10 @@ export function AppointmentModal({ state, onClose, onEdit, me, doctors, patients
     </div>
   );
 }
+
+/** Action buttons stay visible at the bottom while the dialog content scrolls. */
+const STICKY_FOOTER =
+  "sticky bottom-0 -mx-5 mt-2 flex justify-end gap-2 border-t border-slate-100 bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6";
 
 /* ---------------- Create / edit ---------------- */
 
@@ -126,8 +145,8 @@ function EditForm({
         </div>
       )}
 
-      <div className="grid grid-cols-[1fr_auto_auto] gap-3">
-        <div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <div className="col-span-2 sm:col-span-1">
           <label className="label" htmlFor="date">{t.modal.date}</label>
           <input id="date" name="date" type="date" required defaultValue={toYMD(start)} className="input" />
         </div>
@@ -150,7 +169,7 @@ function EditForm({
 
       {result?.error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{result.error}</p>}
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className={STICKY_FOOTER}>
         <button type="button" onClick={onClose} className="btn-ghost">{t.modal.cancel}</button>
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? t.modal.saving : !isDoctor && !isAdmin ? t.modal.sendRequest : t.modal.save}
@@ -225,7 +244,7 @@ function Details({ appointment: a, me, onClose, onEdit }: { appointment: Appoint
 
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
+      <div className={`${STICKY_FOOTER} mt-6 flex-wrap`}>
         {isOpen && (isDoctor || isFuture) && (
           <button disabled={pending} onClick={() => onEdit(a)} className="btn-ghost">{t.modal.edit}</button>
         )}
