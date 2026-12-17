@@ -10,11 +10,22 @@ import type { ActionState, Role } from "@/lib/types";
 
 async function requireAdmin() {
   const me = await getCurrentProfile();
-  return me?.role === "admin" && me.active ? me : null;
+  if (me?.role === "admin" && me.active !== false) return me;
+  console.error("[admin] not an admin:", me ? { id: me.id, role: me.role, active: me.active } : "no profile");
+  return null;
+}
+
+const isDev = process.env.NODE_ENV !== "production";
+
+/** In development, append the technical reason so problems are easy to diagnose. */
+function withDetail(message: string, detail?: string) {
+  return isDev && detail ? `${message} [${detail}]` : message;
 }
 
 function dbError(t: Dict, error: { code?: string; message: string }): ActionState {
-  if (error.code === "42501") return { error: t.errors.noPermission };
+  console.error("[admin]", error);
+  const detail = `${error.code ?? "?"}: ${error.message}`;
+  if (error.code === "42501") return { error: withDetail(t.errors.noPermission, detail) };
   if (error.code === "P0001") return { error: t.errors.selfChange };
   return { error: error.message };
 }
@@ -26,7 +37,7 @@ export type UserPatch = { role?: Role; approved?: boolean; active?: boolean };
 export async function updateUser(userId: string, patch: UserPatch): Promise<ActionState> {
   const { t } = await getI18n();
   const me = await requireAdmin();
-  if (!me) return { error: t.errors.noPermission };
+  if (!me) return { error: withDetail(t.errors.noPermission, "current user is not an active admin") };
   if (userId === me.id && (patch.role || patch.active !== undefined)) return { error: t.errors.selfChange };
 
   const supabase = await createClient();
@@ -52,7 +63,7 @@ const ROLES: Role[] = ["patient", "doctor", "admin"];
 export async function createUser(_prev: CreateUserState, formData: FormData): Promise<CreateUserState> {
   const { t } = await getI18n();
   const me = await requireAdmin();
-  if (!me) return { error: t.errors.noPermission };
+  if (!me) return { error: withDetail(t.errors.noPermission, "current user is not an active admin") };
 
   const admin = createAdminClient();
   if (!admin) return { error: t.admin.missingServiceKey };
@@ -78,8 +89,11 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     user_metadata: { first_name, last_name, date_of_birth: date_of_birth ?? "", phone: phone ?? "" },
   });
   if (error || !data.user) {
+    console.error("[admin] createUser:", error);
     const exists = error?.code === "email_exists" || /already.*registered/i.test(error?.message ?? "");
-    return { error: exists ? t.admin.emailExists : error?.message ?? t.errors.noPermission };
+    if (exists) return { error: t.admin.emailExists };
+    // e.g. "User not allowed" = the key in SUPABASE_SERVICE_ROLE_KEY is not the secret key.
+    return { error: withDetail(error?.message || "Auth error", `auth ${error?.status ?? ""} ${error?.code ?? ""}`.trim()) };
   }
 
   // The sign-up trigger created the profile as a patient; set the chosen role.
@@ -89,9 +103,10 @@ export async function createUser(_prev: CreateUserState, formData: FormData): Pr
     .update({ role, specialty, approved: true, active: true, first_name, last_name, date_of_birth, phone })
     .eq("id", data.user.id);
   if (profileError) {
+    console.error("[admin] profile update:", profileError);
     // Don't leave a half-created account behind.
     await admin.auth.admin.deleteUser(data.user.id);
-    return { error: profileError.message };
+    return { error: withDetail(profileError.message, `profile ${profileError.code}`) };
   }
 
   revalidatePath("/admin");
