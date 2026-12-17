@@ -1,10 +1,14 @@
+"use client";
+
 import type { Appointment } from "@/lib/types";
-import { STATUS_BADGE, STATUS_LABEL, doctorName, fullName } from "@/lib/format";
+import { STATUS_BADGE, doctorName, fullName } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/client";
 import { LocalDateTime } from "@/components/local-date";
 
 export function HistoryTable({ appointments, show }: { appointments: Appointment[]; show: "doctor" | "patient" }) {
+  const { t } = useI18n();
   if (appointments.length === 0) {
-    return <p className="py-6 text-center text-sm text-slate-500">Još nema zakazanih termina.</p>;
+    return <p className="py-6 text-center text-sm text-slate-500">{t.history.empty}</p>;
   }
 
   return (
@@ -12,10 +16,10 @@ export function HistoryTable({ appointments, show }: { appointments: Appointment
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
-            <th className="py-3 pr-4 font-medium">Datum i vreme</th>
-            <th className="py-3 pr-4 font-medium">Termin</th>
-            <th className="py-3 pr-4 font-medium">{show === "doctor" ? "Doktor" : "Pacijent"}</th>
-            <th className="py-3 font-medium">Status</th>
+            <th className="py-3 pr-4 font-medium">{t.history.dateTime}</th>
+            <th className="py-3 pr-4 font-medium">{t.history.appointment}</th>
+            <th className="py-3 pr-4 font-medium">{show === "doctor" ? t.history.doctor : t.history.patient}</th>
+            <th className="py-3 font-medium">{t.history.status}</th>
           </tr>
         </thead>
         <tbody>
@@ -33,7 +37,7 @@ export function HistoryTable({ appointments, show }: { appointments: Appointment
               </td>
               <td className="py-3">
                 <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_BADGE[a.status]}`}>
-                  {STATUS_LABEL[a.status]}
+                  {t.status[a.status]}
                 </span>
               </td>
             </tr>

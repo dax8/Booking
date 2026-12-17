@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  MONTHS, WEEKDAYS_SHORT, addDays, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
+  addDays, formatTime, isSameDay, monthGrid, parseYMD, startOfWeek, toYMD,
 } from "@/lib/date";
 import { doctorName, eventColor, fullName, initials } from "@/lib/format";
 import type { Appointment, BusySlot, Profile } from "@/lib/types";
 import { AppointmentModal, type ModalState } from "./appointment-modal";
+import { useI18n } from "@/lib/i18n/client";
 
 const START_HOUR = 7;
 const END_HOUR = 21;
@@ -28,6 +29,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
   const pathname = usePathname();
   const params = useSearchParams();
   const isDoctor = me.role === "doctor";
+  const { t } = useI18n();
 
   const weekStart = useMemo(() => parseYMD(weekYMD), [weekYMD]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
@@ -64,7 +66,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold text-brand-600">Appointment</h1>
+        <h1 className="text-3xl font-semibold text-brand-600">{t.calendar.title}</h1>
         <button
           className="btn-primary"
           onClick={() => {
@@ -74,7 +76,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
             setModal({ mode: "create", start: base, end: new Date(base.getTime() + 3600_000) });
           }}
         >
-          <span className="text-lg leading-none">+</span> Novi termin
+          <span className="text-lg leading-none">+</span> {t.calendar.newAppointment}
         </button>
       </div>
 
@@ -98,8 +100,8 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
               <TodayList appointments={visible} now={now} onOpen={(a) => setModal({ mode: "view", appointment: a })} />
             ) : (
               <>
-                <h3 className="mb-3 font-semibold text-slate-900">Doktori</h3>
-                {doctors.length === 0 && <p className="text-sm text-slate-500">Još nema doktora u sistemu.</p>}
+                <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.doctors}</h3>
+                {doctors.length === 0 && <p className="text-sm text-slate-500">{t.calendar.noDoctors}</p>}
                 <ul className="space-y-1">
                   {doctors.map((d) => (
                     <li key={d.id}>
@@ -110,7 +112,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{initials(d)}</span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-slate-900">{doctorName(d)}</span>
-                          <span className="block truncate text-xs text-brand-600">{d.specialty ?? "Doktor"}</span>
+                          <span className="block truncate text-xs text-brand-600">{d.specialty ?? t.nav.doctor}</span>
                         </span>
                       </button>
                     </li>
@@ -119,7 +121,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                 {selectedDoctorId && (
                   <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
                     <span className="inline-block h-3 w-3 rounded bg-[repeating-linear-gradient(45deg,#e2e8f0_0_3px,transparent_3px_6px)] ring-1 ring-slate-200" />
-                    Zauzeti termini izabranog doktora
+                    {t.calendar.busyLegend}
                   </p>
                 )}
               </>
@@ -131,14 +133,14 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
         <section className="min-w-0">
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
             <h2 className="text-lg font-semibold text-slate-900">
-              {MONTHS[days[3].getMonth()]} {days[3].getFullYear()}
+              {t.calendar.months[days[3].getMonth()]} {days[3].getFullYear()}
             </h2>
             <button onClick={() => goToWeek(new Date())} className="rounded-full px-3.5 py-1 text-sm text-brand-600 ring-1 ring-brand-200 hover:bg-brand-50">
-              Danas
+              {t.calendar.today}
             </button>
             <div className="flex">
-              <IconButton label="Prethodna nedelja" onClick={() => goToWeek(addDays(weekStart, -7))} d="m15 18-6-6 6-6" />
-              <IconButton label="Sledeća nedelja" onClick={() => goToWeek(addDays(weekStart, 7))} d="m9 18 6-6-6-6" />
+              <IconButton label={t.calendar.prevWeek} onClick={() => goToWeek(addDays(weekStart, -7))} d="m15 18-6-6 6-6" />
+              <IconButton label={t.calendar.nextWeek} onClick={() => goToWeek(addDays(weekStart, 7))} d="m9 18 6-6-6-6" />
             </div>
           </div>
 
@@ -153,7 +155,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                   const today = now && isSameDay(d, now);
                   return (
                     <div key={i} className={`border-l border-slate-100 py-3 text-center text-xs font-medium uppercase ${today ? "text-brand-600" : "text-slate-500"}`}>
-                      {WEEKDAYS_SHORT[i]} {d.getDate()}
+                      {t.calendar.weekdays[i]} {d.getDate()}
                     </div>
                   );
                 })}
@@ -196,7 +198,7 @@ export function AppointmentView({ me, weekYMD, appointments, doctors, patients, 
                         return (
                           <div
                             key={`b${i}`}
-                            title="Zauzeto"
+                            title={t.calendar.busy}
                             className="pointer-events-none absolute inset-x-1 rounded-lg bg-[repeating-linear-gradient(45deg,#f1f5f9_0_6px,#e2e8f0_6px_8px)] ring-1 ring-slate-200"
                             style={pos}
                           />
@@ -304,20 +306,21 @@ function MiniCalendar({
   year: number; month: number; weekStart: Date; today: Date | null;
   onMonth: (delta: number) => void; onPick: (d: Date) => void;
 }) {
+  const { t } = useI18n();
   const cells = monthGrid(year, month);
   const weekEnd = addDays(weekStart, 6);
 
   return (
     <div className="p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-semibold text-slate-900">{MONTHS[month]} {year}</h3>
+        <h3 className="font-semibold text-slate-900">{t.calendar.months[month]} {year}</h3>
         <div className="flex gap-1">
-          <IconButton label="Prethodni mesec" onClick={() => onMonth(-1)} d="m15 18-6-6 6-6" />
-          <IconButton label="Sledeći mesec" onClick={() => onMonth(1)} d="m9 18 6-6-6-6" />
+          <IconButton label={t.calendar.prevMonth} onClick={() => onMonth(-1)} d="m15 18-6-6 6-6" />
+          <IconButton label={t.calendar.nextMonth} onClick={() => onMonth(1)} d="m9 18 6-6-6-6" />
         </div>
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center text-xs">
-        {WEEKDAYS_SHORT.map((w) => (
+        {t.calendar.weekdays.map((w) => (
           <div key={w} className="pb-1 font-medium text-slate-400">{w}</div>
         ))}
         {cells.map((d, i) => {
@@ -350,12 +353,13 @@ function MiniCalendar({
 }
 
 function TodayList({ appointments, now, onOpen }: { appointments: Appointment[]; now: Date | null; onOpen: (a: Appointment) => void }) {
+  const { t } = useI18n();
   const today = now ? appointments.filter((a) => isSameDay(new Date(a.starts_at), now)) : [];
   return (
     <>
-      <h3 className="mb-3 font-semibold text-slate-900">Današnji termini</h3>
+      <h3 className="mb-3 font-semibold text-slate-900">{t.calendar.todayList}</h3>
       {today.length === 0 ? (
-        <p className="text-sm text-slate-500">Nema termina za danas u prikazanoj nedelji.</p>
+        <p className="text-sm text-slate-500">{t.calendar.noToday}</p>
       ) : (
         <ul className="space-y-1">
           {today.map((a) => (

@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { product } from "@/content/product";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { getI18n } from "@/lib/i18n/server";
 import { APPOINTMENT_SELECT, type Appointment } from "@/lib/types";
 import { doctorName, fullName } from "@/lib/format";
 import { LocalDateTime } from "@/components/local-date";
 
 export default async function DashboardPage() {
   const profile = (await getCurrentProfile())!;
+  const { t } = await getI18n();
+  const product = t.product;
   const supabase = await createClient();
   const isDoctor = profile.role === "doctor";
 
@@ -29,7 +31,7 @@ export default async function DashboardPage() {
           <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{product.title}</h1>
           <p className="mt-4 max-w-2xl text-brand-50/90">{product.intro}</p>
           <Link href="/appointment" className="mt-6 inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-medium text-brand-700 shadow-sm transition hover:bg-brand-50">
-            Zakaži termin
+            {product.cta}
           </Link>
         </div>
 
@@ -43,7 +45,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="border-t border-slate-100 p-6 md:p-8">
-          <h2 className="font-semibold text-slate-900">Kako zakazati</h2>
+          <h2 className="font-semibold text-slate-900">{product.stepsTitle}</h2>
           <ol className="mt-4 grid gap-3 md:grid-cols-3">
             {product.steps.map((step, i) => (
               <li key={step} className="flex items-start gap-3">
@@ -58,22 +60,22 @@ export default async function DashboardPage() {
 
       <aside className="space-y-6">
         <div className="card p-6">
-          <p className="text-sm text-slate-500">Dobrodošli,</p>
+          <p className="text-sm text-slate-500">{t.dashboard.welcome}</p>
           <p className="text-xl font-semibold text-slate-900">
             {isDoctor ? "Dr. " : ""}{fullName(profile)}
           </p>
           <span className="mt-2 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-            {isDoctor ? `Doktor${profile.specialty ? ` · ${profile.specialty}` : ""}` : "Pacijent"}
+            {isDoctor ? `${t.nav.doctor}${profile.specialty ? ` · ${profile.specialty}` : ""}` : t.nav.patientRole}
           </span>
         </div>
 
         <div className="card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Sledeći termini</h2>
-            <Link href="/appointment" className="text-sm text-brand-600 hover:underline">Kalendar</Link>
+            <h2 className="font-semibold text-slate-900">{t.dashboard.upcoming}</h2>
+            <Link href="/appointment" className="text-sm text-brand-600 hover:underline">{t.dashboard.calendar}</Link>
           </div>
           {upcoming.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">Nema zakazanih termina.</p>
+            <p className="mt-4 text-sm text-slate-500">{t.dashboard.noUpcoming}</p>
           ) : (
             <ul className="mt-4 space-y-3">
               {upcoming.map((a) => (

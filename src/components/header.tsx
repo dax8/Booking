@@ -7,15 +7,19 @@ import { Logo } from "./logo";
 import { logout } from "@/app/(auth)/actions";
 import type { Profile } from "@/lib/types";
 import { initials } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/client";
+import type { Dict } from "@/lib/i18n/dictionaries";
+import { LanguageSwitcher } from "./language-switcher";
 
-const TABS: { href: string; label: string; roles: Profile["role"][] }[] = [
-  { href: "/dashboard", label: "Dashboard", roles: ["patient", "doctor"] },
-  { href: "/patient", label: "Patient", roles: ["patient"] },
-  { href: "/appointment", label: "Appointment", roles: ["patient", "doctor"] },
+const TABS: { href: string; label: keyof Dict["nav"]; roles: Profile["role"][] }[] = [
+  { href: "/dashboard", label: "dashboard", roles: ["patient", "doctor"] },
+  { href: "/patient", label: "patient", roles: ["patient"] },
+  { href: "/appointment", label: "appointment", roles: ["patient", "doctor"] },
 ];
 
 export function Header({ profile }: { profile: Profile }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +31,7 @@ export function Header({ profile }: { profile: Profile }) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  const roleLabel = profile.role === "doctor" ? "Doktor" : "Pacijent";
+  const roleLabel = profile.role === "doctor" ? t.nav.doctor : t.nav.patientRole;
 
   return (
     <header className="card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
@@ -46,12 +50,14 @@ export function Header({ profile }: { profile: Profile }) {
                   : "rounded-full bg-slate-50 px-5 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-100 transition hover:bg-slate-100"
               }
             >
-              {tab.label}
+              {t.nav[tab.label]}
             </Link>
           );
         })}
       </nav>
 
+      <div className="flex items-center gap-3">
+      <LanguageSwitcher className="hidden sm:inline-flex" />
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setOpen((o) => !o)}
@@ -82,15 +88,20 @@ export function Header({ profile }: { profile: Profile }) {
               onClick={() => setOpen(false)}
               className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
             >
-              Moj profil
+              {t.nav.myProfile}
             </Link>
             <form action={logout}>
               <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
-                Odjavi se
+                {t.nav.logout}
               </button>
             </form>
+            <div className="border-t border-slate-100 px-3 pt-2 mt-1 flex items-center justify-between sm:hidden">
+              <span className="text-xs text-slate-500">{t.nav.language}</span>
+              <LanguageSwitcher />
+            </div>
           </div>
         )}
+      </div>
       </div>
     </header>
   );

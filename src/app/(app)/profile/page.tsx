@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { doctorName, initials } from "@/lib/format";
+import { getI18n } from "@/lib/i18n/server";
 import { ProfileForm } from "../patient/profile-form";
 
 // Doctor's own profile. Patients edit theirs in the Patient tab.
@@ -8,6 +9,7 @@ export default async function ProfilePage() {
   const profile = (await getCurrentProfile())!;
   if (profile.role !== "doctor") redirect("/patient");
 
+  const { t } = await getI18n();
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
@@ -21,14 +23,14 @@ export default async function ProfilePage() {
   ]);
 
   const stats = [
-    { label: "Predstojeći termini", value: upcoming },
-    { label: "Završeni termini", value: completed },
-    { label: "Ukupno termina", value: total },
+    { label: t.profile.upcomingAppointments, value: upcoming },
+    { label: t.profile.completedAppointments, value: completed },
+    { label: t.profile.totalAppointments, value: total },
   ];
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold text-brand-600">Moj profil</h1>
+      <h1 className="text-3xl font-semibold text-brand-600">{t.profile.title}</h1>
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <section className="card p-6">
@@ -38,7 +40,7 @@ export default async function ProfilePage() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold text-slate-900">{doctorName(profile)}</p>
-              <p className="truncate text-sm text-brand-600">{profile.specialty || "Doktor"}</p>
+              <p className="truncate text-sm text-brand-600">{profile.specialty || t.nav.doctor}</p>
             </div>
           </div>
           <p className="mt-4 truncate text-sm text-slate-500">{profile.email}</p>
@@ -54,8 +56,8 @@ export default async function ProfilePage() {
         </section>
 
         <section className="card p-6">
-          <h2 className="mb-1 font-semibold text-slate-900">Lični podaci</h2>
-          <p className="mb-5 text-sm text-slate-500">Ime i specijalnost vide pacijenti pri zakazivanju termina.</p>
+          <h2 className="mb-1 font-semibold text-slate-900">{t.profile.personalData}</h2>
+          <p className="mb-5 text-sm text-slate-500">{t.profile.doctorHint}</p>
           <ProfileForm profile={profile} />
         </section>
       </div>

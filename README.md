@@ -49,11 +49,17 @@ src/
       profile/         profil doktora (ime, specijalnost, statistika)
     auth/callback/     potvrda emaila
   components/          header, logo, prikaz datuma
-  content/product.ts   TEKST za Dashboard — menjaš ovde
   lib/                 supabase klijenti, tipovi, datumi, formatiranje
+  lib/i18n/            prevodi (sr/en) — SVI tekstovi, uključujući Dashboard
   middleware.ts        osvežava sesiju i štiti rute
 supabase/schema.sql    tabele, RLS pravila, trigger za profil
 ```
+
+## Jezici (srpski / engleski)
+
+Prekidač **SR / EN** je u headeru (i na stranicama za prijavu). Izbor se pamti u kolačiću `lang`; pri prvoj poseti
+koristi se jezik browsera. Svi tekstovi su u `src/lib/i18n/dictionaries.ts` — `en` mora imati iste ključeve kao `sr`
+(TypeScript to proverava). Tekst o proizvodu na Dashboardu menjaš u delu `product` za oba jezika.
 
 ## Bezbednost (RLS)
 

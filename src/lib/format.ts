@@ -13,12 +13,6 @@ export function doctorName(p: Pick<PersonRef, "first_name" | "last_name"> | null
   return p ? `Dr. ${fullName(p)}` : "—";
 }
 
-export const STATUS_LABEL: Record<AppointmentStatus, string> = {
-  scheduled: "Zakazan",
-  completed: "Završen",
-  cancelled: "Otkazan",
-};
-
 export const STATUS_BADGE: Record<AppointmentStatus, string> = {
   scheduled: "bg-brand-50 text-brand-700",
   completed: "bg-emerald-50 text-emerald-700",

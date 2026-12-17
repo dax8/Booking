@@ -1,10 +1,5 @@
 // Small date helpers (local time). Week starts on Monday.
-
-export const MONTHS = [
-  "Januar", "Februar", "Mart", "April", "Maj", "Jun",
-  "Jul", "Avgust", "Septembar", "Oktobar", "Novembar", "Decembar",
-];
-export const WEEKDAYS_SHORT = ["Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"];
+import { dictionaries, type Lang } from "./i18n/dictionaries";
 
 export function addDays(date: Date, days: number) {
   const d = new Date(date);
@@ -53,13 +48,12 @@ export function formatTime(date: Date) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-export function formatDate(date: Date) {
-  return `${date.getDate()}. ${MONTHS[date.getMonth()].toLowerCase()} ${date.getFullYear()}.`;
-}
-
-/** Value for <input type="datetime-local">. */
-export function toDateTimeLocal(date: Date) {
-  return `${toYMD(date)}T${formatTime(date)}`;
+/** sr: "17. decembar 2026." · en: "December 17, 2026" */
+export function formatDate(date: Date, lang: Lang) {
+  const month = dictionaries[lang].calendar.months[date.getMonth()];
+  return lang === "en"
+    ? `${month} ${date.getDate()}, ${date.getFullYear()}`
+    : `${date.getDate()}. ${month.toLowerCase()} ${date.getFullYear()}.`;
 }
 
 export function ageFrom(dateOfBirth: string | null) {

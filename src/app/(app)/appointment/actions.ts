@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, getCurrentProfile } from "@/lib/supabase/server";
+import { getI18n } from "@/lib/i18n/server";
+import type { Dict } from "@/lib/i18n/dictionaries";
 import type { ActionState, AppointmentStatus } from "@/lib/types";
 
 export type AppointmentInput = {
@@ -13,41 +15,42 @@ export type AppointmentInput = {
   patient_id?: string;
 };
 
-function dbError(error: { code?: string; message: string }): ActionState {
+function dbError(t: Dict, error: { code?: string; message: string }): ActionState {
   switch (error.code) {
     case "23P01":
-      return { error: "Doktor već ima termin u tom periodu. Izaberi drugo vreme." };
+      return { error: t.errors.overlap };
     case "23514":
-      return { error: "Kraj termina mora biti posle početka." };
+      return { error: t.errors.endAfterStart };
     case "42501":
-      return { error: "Nemate dozvolu za ovu akciju." };
+      return { error: t.errors.noPermission };
     default:
       return { error: error.message };
   }
 }
 
-function validate(input: AppointmentInput): string | null {
-  if (!input.title?.trim()) return "Unesi naziv termina.";
+function validate(t: Dict, input: AppointmentInput): string | null {
+  if (!input.title?.trim()) return t.errors.titleRequired;
   const s = new Date(input.starts_at);
   const e = new Date(input.ends_at);
-  if (isNaN(s.getTime()) || isNaN(e.getTime())) return "Neispravan datum ili vreme.";
-  if (e <= s) return "Kraj termina mora biti posle početka.";
+  if (isNaN(s.getTime()) || isNaN(e.getTime())) return t.errors.invalidDate;
+  if (e <= s) return t.errors.endAfterStart;
   return null;
 }
 
 export async function createAppointment(input: AppointmentInput): Promise<ActionState> {
+  const { t } = await getI18n();
   const me = await getCurrentProfile();
-  if (!me) return { error: "Niste prijavljeni." };
+  if (!me) return { error: t.errors.notLoggedIn };
 
-  const invalid = validate(input);
+  const invalid = validate(t, input);
   if (invalid) return { error: invalid };
-  if (new Date(input.starts_at) < new Date()) return { error: "Ne možeš zakazati termin u prošlosti." };
+  if (new Date(input.starts_at) < new Date()) return { error: t.errors.pastDate };
 
   const isDoctor = me.role === "doctor";
   const patient_id = isDoctor ? input.patient_id : me.id;
   const doctor_id = isDoctor ? me.id : input.doctor_id;
-  if (!patient_id) return { error: "Izaberi pacijenta." };
-  if (!doctor_id) return { error: "Izaberi doktora." };
+  if (!patient_id) return { error: t.errors.choosePatient };
+  if (!doctor_id) return { error: t.errors.chooseDoctor };
 
   const supabase = await createClient();
   const { error } = await supabase.from("appointments").insert({
@@ -58,14 +61,15 @@ export async function createAppointment(input: AppointmentInput): Promise<Action
     patient_id,
     doctor_id,
   });
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
 
   revalidatePath("/", "layout");
-  return { message: "Termin je zakazan." };
+  return { message: t.messages.booked };
 }
 
 export async function updateAppointment(id: string, input: AppointmentInput): Promise<ActionState> {
-  const invalid = validate(input);
+  const { t } = await getI18n();
+  const invalid = validate(t, input);
   if (invalid) return { error: invalid };
 
   const supabase = await createClient();
@@ -78,31 +82,33 @@ export async function updateAppointment(id: string, input: AppointmentInput): Pr
       ends_at: input.ends_at,
     })
     .eq("id", id);
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
 
   revalidatePath("/", "layout");
-  return { message: "Termin je izmenjen." };
+  return { message: t.messages.updated };
 }
 
 export async function setAppointmentStatus(id: string, status: AppointmentStatus): Promise<ActionState> {
+  const { t } = await getI18n();
   const me = await getCurrentProfile();
-  if (!me) return { error: "Niste prijavljeni." };
+  if (!me) return { error: t.errors.notLoggedIn };
   // Patients may only cancel; doctors can also mark as completed / re-open.
-  if (me.role !== "doctor" && status !== "cancelled") return { error: "Nemate dozvolu za ovu akciju." };
+  if (me.role !== "doctor" && status !== "cancelled") return { error: t.errors.noPermission };
 
   const supabase = await createClient();
   const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
 
   revalidatePath("/", "layout");
-  return { message: "Status je promenjen." };
+  return { message: t.messages.statusChanged };
 }
 
 export async function deleteAppointment(id: string): Promise<ActionState> {
+  const { t } = await getI18n();
   const supabase = await createClient();
   const { error } = await supabase.from("appointments").delete().eq("id", id);
-  if (error) return dbError(error);
+  if (error) return dbError(t, error);
 
   revalidatePath("/", "layout");
-  return { message: "Termin je obrisan." };
+  return { message: t.messages.deleted };
 }
