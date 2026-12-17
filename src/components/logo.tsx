@@ -8,7 +8,7 @@ export function Logo({ className = "" }: { className?: string }) {
           <circle key={i} cx={cx} cy={cy} r="4.2" className="fill-brand-500" opacity={i === 6 ? 0.55 : 1} />
         ))}
       </svg>
-      <span className="text-lg font-semibold tracking-tight text-slate-900">Booking</span>
+      <span className="text-lg font-semibold tracking-tight text-slate-900">Paripovic Medic</span>
     </div>
   );
 }

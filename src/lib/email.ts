@@ -22,7 +22,7 @@ export const EMAIL_APPOINTMENT_SELECT =
   "title, description, starts_at, ends_at, doctor_note, patient:profiles!appointments_patient_id_fkey(first_name, last_name, email, lang), doctor:profiles!appointments_doctor_id_fkey(first_name, last_name, email, lang)";
 
 const TIME_ZONE = process.env.APP_TIMEZONE || "Europe/Belgrade";
-const FROM = process.env.EMAIL_FROM || "Booking <onboarding@resend.dev>";
+const FROM = process.env.EMAIL_FROM || "Paripovic Medic <onboarding@resend.dev>";
 
 async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
   const key = process.env.RESEND_API_KEY;
@@ -70,7 +70,7 @@ function layout(lang: Lang, heading: string, intro: string, rows: [string, strin
   const t = dictionaries[lang].email;
   return `<!doctype html><html><body style="margin:0;background:#f4f5f9;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1e293b">
 <div style="max-width:520px;margin:24px auto;background:#fff;border-radius:20px;padding:28px">
-  <p style="margin:0 0 4px;color:#4f6ef7;font-weight:600">Booking</p>
+  <p style="margin:0 0 4px;color:#4f6ef7;font-weight:600">Paripovic Medic</p>
   <h1 style="margin:0 0 12px;font-size:20px">${esc(heading)}</h1>
   <p style="margin:0 0 20px;color:#475569">${esc(intro)}</p>
   <table style="width:100%;border-collapse:collapse;font-size:14px">

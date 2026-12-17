@@ -1,4 +1,4 @@
-# Booking — zakazivanje termina
+# Paripovic Medic — zakazivanje termina
 
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Supabase (Postgres + Auth)
 

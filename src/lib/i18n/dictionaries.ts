@@ -6,7 +6,7 @@ export const DEFAULT_LANG: Lang = "sr";
 export const LANG_COOKIE = "lang";
 
 const sr = {
-  meta: { title: "Booking — zakazivanje termina", description: "Zakazivanje termina kod doktora" },
+  meta: { title: "Paripovic Medic — zakazivanje termina", description: "Zakazivanje termina kod doktora" },
 
   nav: {
     dashboard: "Početna",
@@ -133,7 +133,7 @@ const sr = {
     eyebrow: "O usluzi",
     title: "Kvantna medicina",
     intro:
-      "Ovde ide kratak opis usluge: šta je, kome je namenjena i šta pacijent može da očekuje. Tekst menjaš u fajlu src/lib/i18n/dictionaries.ts.",
+      "Ovde ide kratak opis usluge: šta je, kome je namenjena i šta pacijent može da očekuje.",
     sections: [
       { title: "Šta je usluga", body: "Opis pristupa i metode koju koristite u ordinaciji." },
       { title: "Kako izgleda termin", body: "Trajanje, priprema pre dolaska i tok jednog tretmana." },
@@ -268,7 +268,7 @@ const sr = {
 
   email: {
     open: "Otvori u aplikaciji",
-    footer: "Ovaj mejl je poslat automatski iz aplikacije Booking.",
+    footer: "Ovaj mejl je poslat automatski iz aplikacije Paripovic Medic.",
     requestSubject: "Novi zahtev za pregled: {patient}",
     requestHeading: "Novi zahtev za pregled",
     requestBody: "{patient} traži termin kod vas.",
@@ -292,7 +292,7 @@ const sr = {
 export type Dict = typeof sr;
 
 const en: Dict = {
-  meta: { title: "Booking — appointment scheduling", description: "Book appointments with doctors" },
+  meta: { title: "Paripovic Medic — appointment scheduling", description: "Book appointments with doctors" },
 
   nav: {
     dashboard: "Dashboard",
@@ -419,7 +419,7 @@ const en: Dict = {
     eyebrow: "About the service",
     title: "Quantum medicine",
     intro:
-      "A short description of the service goes here: what it is, who it's for and what patients can expect. Edit this text in src/lib/i18n/dictionaries.ts.",
+      "A short description of the service goes here: what it is, who it's for and what patients can expect.",
     sections: [
       { title: "What it is", body: "Describe the approach and method used in the practice." },
       { title: "What a visit looks like", body: "Duration, how to prepare and what happens during a session." },
@@ -554,7 +554,7 @@ const en: Dict = {
 
   email: {
     open: "Open in the app",
-    footer: "This email was sent automatically by the Booking app.",
+    footer: "This email was sent automatically by the Paripovic Medic app.",
     requestSubject: "New appointment request: {patient}",
     requestHeading: "New appointment request",
     requestBody: "{patient} is requesting an appointment with you.",
