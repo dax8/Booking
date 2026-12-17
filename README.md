@@ -16,7 +16,7 @@ Header: tabovi (doktor ne vidi tab Patient, samo admin vidi tab Admin), ime i ul
 ## Pokretanje lokalno
 
 1. **Supabase projekat** — napravi ga na [supabase.com](https://supabase.com).
-2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`, pa zatim `supabase/migrations/002_admin.sql`.
+2. **Baza** — u Supabase → *SQL Editor* pokreni ceo fajl `supabase/schema.sql`, pa zatim redom sve fajlove iz `supabase/migrations/` (002, 003, …).
 3. **Env** — kopiraj `.env.example` u `.env.local` i upiši URL i anon key (Project Settings → API).
    Za kreiranje korisnika iz admin panela upiši i `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API Keys → **secret** key).
    Taj ključ zaobilazi sva pravila pristupa — nikad ga ne stavljaj u kod, na GitHub ni u promenljivu sa `NEXT_PUBLIC_`.
